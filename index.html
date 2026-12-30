@@ -212,16 +212,15 @@ html.flach{
 .sheet h2{font-size:34px;font-weight:900;line-height:1.05;margin:6px 0 0;letter-spacing:-.02em}
 .sheet h3{font-size:20px;font-weight:800;margin:28px auto 10px}
 .sheet p{margin-block:0 14px}
-.low{top:auto;border-radius:14px 14px 0 0;background:linear-gradient(#1b120bb8,#1b120bb8),var(--holz4,#3a2a1d) 0 0/900px 150px;box-shadow:0 0 0 3px #1b120b,0 0 30px #000a;padding-top:12px;max-height:66%}
+.low{top:auto;border-radius:14px 14px 0 0;background:#1d1510 url(holz6.webp) 0 0/520px 480px;box-shadow:0 0 0 3px #1b120b,0 0 30px #000a;padding-top:12px;max-height:66%}
 .low h2,.low h3{text-shadow:0 2px 3px #0009}.low h3{font-size:16px;margin:16px 0 7px 4px;color:#f0dcb8}.low header+h3{margin-top:0}
-.brett{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;margin-bottom:3px;padding:4px 24px 2px;border-radius:3px;background:var(--holz1,#5f4b38) 0 50%/900px 100%;box-shadow:0 2px 5px #0009,inset 0 1px #ffe8c433;text-align:left;font-weight:700;color:#fff6e2;text-shadow:0 1px 2px #000b}
-.brett:nth-of-type(2n){background-image:var(--holz2)}.brett:nth-of-type(3n){background-image:var(--holz3);background-position:60% 50%}label.brett{background-image:var(--holz2);background-position:30% 50%}
-.brett::before,.brett::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b7b2a8,#4b4640 60%,#1d1915);box-shadow:0 1px 2px #000c}.brett::before{left:8px}.brett::after{right:8px}
+.brett{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:54px;margin-bottom:2px;padding:4px 24px 2px;background:url(holz1.webp) 0 0/100% 100%;filter:drop-shadow(0 3px 3px #000a);text-align:left;font-weight:700;color:#fff6e2;text-shadow:0 1px 2px #000b}
+#mb{background-image:url(holz2.webp)}#fpb{background-image:url(holz3.webp)}#snd{background-image:url(holz4.webp)}#stu{background-image:url(holz1.webp);background-size:100% 100%}label[for=vo]{background-image:url(holz2.webp)}label[for=sp]{background-image:url(holz3.webp)}
 .brett span{flex:1}.brett small{display:block;font-weight:400;font-size:14px;line-height:1.2}.brett:disabled{opacity:.55}
 .sw{flex:none;width:58px;height:32px;border-radius:16px;background:#1c130c;box-shadow:inset 0 2px 5px #000d,0 1px #ffe8c42e;position:relative;transition:background .18s}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#fffaf0,#d5c9b2);box-shadow:0 2px 4px #000a;transition:transform .18s}
 [aria-checked=true] .sw{background:var(--y)}[aria-checked=true] .sw::after{transform:translateX(26px)}
-.brett.hoch{flex-wrap:wrap;gap:6px 14px;padding-block:9px 8px;background-size:900px 100%}.brett.hoch span{flex:1 1 100%}.brett.hoch small{display:inline;margin-left:10px}
+.brett.hoch{flex-wrap:wrap;gap:6px 14px;padding-block:9px 9px;background-image:url(holz5.webp)}.brett.hoch span{flex:1 1 100%}.brett.hoch small{display:inline;margin-left:10px}
 #qs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:9px;background:#1c130c;box-shadow:inset 0 2px 5px #000d,0 1px #ffe8c42e}
 #qs button{min-height:40px;padding-top:3px;border-radius:7px;font-weight:700;font-size:15px}#qs [aria-pressed=true]{background:var(--y);color:var(--k);text-shadow:none;box-shadow:0 1px 3px #0009}
 label.brett span{flex:0 0 92px}label.brett output{flex:0 0 52px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
@@ -244,17 +243,31 @@ html.flach{.low{left:auto;top:0;padding-left:18px;width:calc(min(400px,calc(56*v
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #tm{display:flex;gap:12px;align-items:center}#tm output{font-size:26px;font-weight:900;flex:1;font-variant-numeric:tabular-nums}
 #map{padding:0;overflow:hidden;background:#8fae6c}#map>*{max-width:none}#mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#map .rb,#mt{position:absolute;background:#14170fe0}#map .x{top:calc(12px + var(--st));right:max(14px,var(--sr))}#mi{right:max(14px,var(--sr));bottom:calc(74px + var(--sb))}#mo{right:max(14px,var(--sr));bottom:calc(16px + var(--sb))}#mt{left:max(14px,var(--sl));top:calc(12px + var(--st));padding:11px 16px 8px;border-radius:4px;font-weight:700;max-width:calc(100% - 100px)}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-#grid button{aspect-ratio:3/2;border-radius:4px;background:#0003 center/cover}
 #mot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 16px;padding:0;list-style:none;margin-block:0}
 #mot li{display:flex;gap:10px;align-items:center;min-height:36px;opacity:.7}
 #mot li::before{content:"";width:16px;height:16px;border:2px solid;border-radius:50%;flex:none;margin-top:-4px}
 #mot .ok{opacity:1;font-weight:700}#mot .ok::before{background:var(--y);border-color:var(--y)}
-#one{background:#0b0d09;display:flex;flex-direction:column;z-index:21;overflow:hidden}
-#one img{flex:1;min-height:0;width:100%;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-#one p{text-align:center;margin:10px auto}
-html.flach{#one{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:1fr auto auto 1fr;gap:4px 14px;padding-block:calc(8px + var(--st)) calc(8px + var(--sb))}#one[hidden]{display:none}#one img{grid-row:1/5;height:100%;width:100%}#one #cap{grid-row:1;align-self:end}#one .row{flex-direction:column}#one #how{grid-row:3;margin:4px 0}#one .row{grid-row:2}}
-#one .row{justify-content:center}#save{background:var(--y);color:var(--k);font-weight:800}
+#alb{background:#1d1510 url(holz6.webp) 0 0/780px 720px;padding:0;overflow:hidden;touch-action:auto!important}.blatt{touch-action:none}#alb>*{max-width:none;margin:0}
+#alb .x{position:absolute;top:calc(14px + var(--st));right:max(18px,calc(var(--sr) + 4px));background:#2a1c12e6;z-index:5}
+#buch{position:absolute;inset:calc(9px + var(--st)) max(10px,var(--sr)) calc(9px + var(--sb)) max(10px,var(--sl));padding:9px 10px 10px 8px;border-radius:7px;background:url(leder.webp) 0 0/100% 100%;box-shadow:0 14px 26px 4px #000c,0 3px 6px #000b;color:#3a2a1b;font-family:'Patrick Hand',cursive}
+#buch::before{content:"";position:absolute;inset:9px 10px 10px 8px;border-radius:2px 3px 3px 2px;background:#d9c9a5;box-shadow:1px 1px #a89368,2px 2px #dccdaa,3px 3px #9c8860,4px 4px #d3c39e,5px 5px 4px #000a}
+.blatt{position:absolute;inset:9px 10px 10px 8px;border-radius:2px 3px 3px 2px;background:#dfd0ae url(papier.webp) 0 0/100% 100%;transform-origin:0 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden}.blatt[hidden]{display:none}
+.blatt figure{position:relative;margin:0;padding:9px 9px 0;width:calc(var(--iw,300px) + 18px);background:linear-gradient(105deg,#fffdf6,#f3eee0 60%,#fbf7ec);transform:rotate(var(--r,0deg));box-shadow:0 1px 1px #0005,0 5px 9px #3a240e80,0 0 1px #0006}
+.blatt figure img{display:block;width:var(--iw,300px);height:var(--ih,200px);background:#cfc5ae;box-shadow:0 0 0 1px #0003;-webkit-touch-callout:default}
+.blatt figcaption{height:var(--u,34px);display:grid;place-items:center;text-align:center;font-size:19px;line-height:1.05;text-wrap:balance;color:#2b3350}
+.blatt figure i{position:absolute;width:30px;height:30px;background:linear-gradient(135deg,#4a3a2b,#2c2119);filter:drop-shadow(0 1px 1px #0007)}
+.blatt figure i:nth-of-type(1){left:-4px;top:-4px;clip-path:polygon(0 0,100% 0,0 100%)}.blatt figure i:nth-of-type(2){right:-4px;top:-4px;clip-path:polygon(0 0,100% 0,100% 100%)}.blatt figure i:nth-of-type(3){left:-4px;bottom:-4px;clip-path:polygon(0 0,100% 100%,0 100%)}.blatt figure i:nth-of-type(4){right:-4px;bottom:-4px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.blatt .band i{width:74px;height:21px;top:-9px!important;clip-path:polygon(0 0,3% 12%,0 25%,3% 38%,0 50%,3% 62%,0 75%,3% 88%,0 100%,100% 100%,97% 88%,100% 75%,97% 62%,100% 50%,97% 38%,100% 25%,97% 12%,100% 0)!important;background:repeating-linear-gradient(90deg,#fff2 0 1px,#0000 1px 4px),#e3cf8fd9;filter:none}.blatt .band i:nth-of-type(1){left:-24px!important;transform:rotate(-38deg)}.blatt .band i:nth-of-type(2){right:-24px!important;transform:rotate(37deg)}.blatt .band i:nth-of-type(n+3){display:none}
+.stempel{position:absolute;right:20px;top:27%;width:88px;height:88px;border:2.5px solid;border-radius:50%;display:grid;place-items:center;text-align:center;color:#2e5b3c;opacity:.78;transform:rotate(11deg);mix-blend-mode:multiply;box-shadow:inset 0 0 0 4px #0000,inset 0 0 0 5.5px #2e5b3c}.stempel[hidden]{display:none}.stempel b{font:800 13px/1.1 Overpass,sans-serif;padding:0 9px;hyphens:auto;overflow-wrap:anywhere}
+.nr{position:absolute;left:58px;top:16px;font-size:20px}.lp{display:none}.leer figure{display:none}.leer .lp{display:block;width:min(340px,80%);padding:34px 26px;border:2px dashed #6b523799;font-size:22px;line-height:1.2;text-align:center}
+#buch button{font-family:Overpass,sans-serif}#bUeb,#tun button,#bZu,#ueb .row button{min-height:44px;padding:3px 13px 0;font-weight:700;font-size:15px;color:#33241a;background:#fff8e6b8;border-radius:3px;box-shadow:0 1px 3px #3a240e80,inset 0 0 0 1px #6b523740}
+#buch #bUeb{position:absolute;left:41px;bottom:24px;padding-inline:9px;font-size:14px}#tun{position:absolute;right:24px;bottom:24px;display:grid;gap:8px}#tun[hidden]{display:none}#buch #save,#buch #alle{background:var(--y);color:var(--k);font-weight:800}
+.pf{position:absolute;top:50%;width:48px;height:60px;margin-top:-30px;display:grid;place-items:center;color:#4a3420}.pf[hidden]{display:none}.pf:disabled{opacity:.25}#zur{left:62px}#vor{right:20px;top:58%}
+#ueb{position:absolute;inset:9px 10px 10px 8px;overflow-y:auto;touch-action:pan-y;padding:14px 70px 26px 74px;background:#dfd0ae url(papier.webp) 0 0/100% 100%;border-radius:2px 3px 3px 2px}html.dreh #ueb{touch-action:pan-x}#ueb[hidden]{display:none}#ueb header{margin-bottom:14px}#ueb h2,#ueb h3{font-family:'Patrick Hand',cursive;font-weight:400;font-size:30px;letter-spacing:0}#ueb h3{font-size:25px;margin:26px 0 6px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 18px;align-items:center;justify-items:center}#grid button{padding:5px 5px 14px;background:#fbf7ec;box-shadow:0 3px 6px #3a240e80,0 0 1px #0006;transform:rotate(var(--r));max-width:150px}#grid img{display:block;width:auto;max-width:100%;height:84px;background:#cfc5ae}
+#ueb #mot{font-size:19px}#ueb .row{justify-content:flex-start;margin-top:20px}#ueb p{font-family:Overpass,sans-serif;font-size:14px;margin:12px 0 0}
+#one{background:#000;padding:0;overflow:hidden;z-index:21}#one .x{position:absolute;top:calc(14px + var(--st));right:max(18px,calc(var(--sr) + 4px))}#gross{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;-webkit-touch-callout:default}
+@media (orientation:portrait){html:not(.dreh) #tun{grid-auto-flow:column}}
 </style>
 <section id="sky" class="sheet low" hidden>
   <header><h2>Licht und Wetter</h2><button class="rb x" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -284,20 +297,18 @@ html.flach{#one{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-temp
   <button class="rb" id="mo" aria-label="Karte verkleinern"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 </section>
 <section id="alb" class="sheet" hidden>
-  <header><h2>Fotoalbum</h2><button class="rb x" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-  <p id="none">Noch keine Fotos. Öffne unten rechts die Kamera und drück den Auslöser.</p>
-  <div id="grid"></div>
-  <div class="row" style="margin-top:12px"><button class="wide" id="alle">Alle Fotos sichern</button><button class="wide" id="rein">Fotos zurückholen</button><input id="datei" type="file" accept="image/jpeg,image/*" multiple hidden></div>
-  <p id="fi" style="font-size:14px;opacity:.85;margin:10px auto 0"></p>
-  <h3 id="mh">Motive</h3>
-  <ul id="mot"></ul>
+  <div id="buch"><div class="blatt"><figure><img draggable="false"><i></i><i></i><i></i><i></i><figcaption></figcaption></figure><div class="stempel" hidden><b></b></div><span class="nr"></span><p class="lp">Hier ist noch Platz für dein erstes Foto. Öffne unten rechts die Kamera und drück den Auslöser.</p></div><div class="blatt" hidden><figure><img draggable="false"><i></i><i></i><i></i><i></i><figcaption></figcaption></figure><div class="stempel" hidden><b></b></div><span class="nr"></span><p class="lp">Hier ist noch Platz für dein erstes Foto. Öffne unten rechts die Kamera und drück den Auslöser.</p></div>
+    <button id="zur" class="pf" aria-label="Vorherige Seite"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="vor" class="pf" aria-label="Nächste Seite"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="bUeb">Übersicht</button><div id="tun"><button id="save">Sichern</button><button id="del">Löschen</button></div>
+    <div id="ueb" hidden><header><h2>Alle Fotos</h2><button id="bZu">Zurück zur Seite</button></header>
+      <p id="none">Noch keine Fotos.</p><div id="grid"></div>
+      <h3 id="mh">Motive</h3><ul id="mot"></ul>
+      <div class="row"><button id="alle">Alle Fotos sichern</button><button id="rein">Fotos zurückholen</button><input id="datei" type="file" accept="image/jpeg,image/*" multiple hidden></div>
+      <p id="fi"></p><p id="how"></p></div>
+  </div>
+  <button class="rb x" aria-label="Album schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </section>
-<section id="one" class="sheet" hidden>
-  <img id="big" alt="Dein Foto">
-  <p id="cap"></p>
-  <div class="row"><button class="wide" id="save">Foto speichern</button><button class="wide" id="del">Löschen</button><button class="wide x">Zurück</button></div>
-  <p id="how" style="font-size:14px;opacity:.8"></p>
-</section>
+<section id="one" class="sheet" hidden><img id="gross" alt="Dein Foto in groß"><button class="rb x" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></section>
 <div id="fps" hidden></div>
 <div id="toast" role="status" hidden></div>
 
