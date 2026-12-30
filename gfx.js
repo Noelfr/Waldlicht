@@ -119,7 +119,7 @@ function pbr(p, o) {
       q=instanceMatrix*q;
       #endif
       vWP=(modelMatrix*q).xyz;}`);
-    s.fragmentShader = `varying vec3 vWN,vWP;uniform float uSnow,uNight,uWet,uPom,uT;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vWN,vWP;uniform float uSnow,uNight,uWet,uPom,uT;uniform vec4 uFeu;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),SN*${o.sn ?? '.93'});PR=mix(PR,.62,SN);
@@ -137,6 +137,8 @@ function pbr(p, o) {
       #include <lights_fragment_maps>
       #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=AOm;reflectedLight.indirectSpecular*=AOm*AOm;')
+      .replace('#include <opaque_fragment>', `if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+=diffuseColor.rgb*vec3(1.,.4,.1)*uFeu.w*1.9/(1.+fd*.24)*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(fl),0.)).xyz)));}
+#include <opaque_fragment>`)
       .replace('#include <opaque_fragment>', o.a2c ? 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);' : '#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => o.key; return m;

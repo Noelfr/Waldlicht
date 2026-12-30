@@ -12,7 +12,7 @@ const fbm = (x, y, o = 4) => { let s = 0, a = .5; while (o--) { s += a * vn(x, y
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xffffff, .0008);
 const LAKE = { x: -170, z: 130 };
-const U = { uT: { value: 0 }, uOkt: { value: null }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
+const U = { uT: { value: 0 }, uOkt: { value: null }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
 
 /* ---------- Höhenfeld ---------- */
 const HG = new Float32Array((N + 1) ** 2), RD = new Float32Array((N + 1) ** 2).fill(99);
@@ -426,9 +426,9 @@ const KEY = [ // Sonnenhöhe: Zenit, Horizont, Sonne, Stärke, Himmelslicht, Bod
   [-.3, 0x060c20, 0x14213c, 0x9db4e2, 1.1, 0x33456e, 0x0c1018, .7], [-.12, 0x0d1a3d, 0x3b4569, 0x9db4e2, .6, 0x4c5f92, 0x1a1c26, 1.0], [-.03, 0x213562, 0xd98264, 0xff7a3c, .5, 0x7683b5, 0x35292a, 1.3],
   [.07, 0x3a5f98, 0xf5a867, 0xff9447, 2.9, 0x93a3c8, 0x4b3c2c, 1.45], [.24, 0x3570b4, 0xdccdb0, 0xffd29a, 3.7, 0xa3bedd, 0x4d5230, 1.6], [.5, 0x2764b2, 0xb4d0e4, 0xfff0d6, 4.1, 0xb0cdf0, 0x56603a, 1.7], [1, 0x2160b0, 0xb0d0e6, 0xfff4e2, 4.2, 0xb0cdf0, 0x56603a, 1.7]];
 function skyInit(rn) {
-  sky.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, uZ: { value: new THREE.Color() }, uHo: { value: new THREE.Color() }, uSun: { value: new V3() }, uSC: { value: new THREE.Color() }, uSI: { value: 1 }, uCl: { value: .4 }, uFg: { value: 0 }, uEnv: { value: 0 }, uFog: { value: new THREE.Color() } },
+  sky.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...U, uZ: { value: new THREE.Color() }, uHo: { value: new THREE.Color() }, uSun: { value: new V3() }, uSC: { value: new THREE.Color() }, uSI: { value: 1 }, uCl: { value: .4 }, uFg: { value: 0 }, uEnv: { value: 0 }, uFog: { value: new THREE.Color() }, uAur: { value: 0 }, uBow: { value: 0 }, uMA: { value: new V3() }, uMB: { value: new V3() }, uMT: { value: -1 } },
     vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*viewMatrix*vec4(position*900.+cameraPosition,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 d;uniform vec3 uZ,uHo,uSun,uSC,uFog;uniform float uT,uCl,uSI,uFg,uNight,uEnv,uSnow;uniform sampler2D uN;
+    fragmentShader: `varying vec3 d;uniform vec3 uZ,uHo,uSun,uSC,uFog;uniform float uT,uCl,uSI,uFg,uNight,uEnv,uSnow,uAur,uBow,uMT;uniform vec3 uMA,uMB;uniform sampler2D uN;
     float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}
     void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,uSun),0.);
     vec3 c=mix(uHo,uZ,pow(smoothstep(0.,.75,y),.55));c+=uSC*(pow(s,7.)*.22*(1.-y)+pow(s,90.)*.35)*uSI;
@@ -436,6 +436,9 @@ function skyInit(rn) {
     vec3 md=normalize(vec3(-uSun.x,-uSun.y+.25,uSun.z*-1.));float mo=dot(v,md);vec3 mc=vec3(.9,.93,1.)*(.75+.5*texture2D(uN,v.xy*7.).r);c=mix(c,mc,smoothstep(.99965,.9997,mo)*uNight);c+=vec3(.15,.2,.32)*pow(max(mo,0.),160.)*uNight*.6;
     if(uNight>.02){vec3 g=v*230.,i=floor(g);float r=h3(i);float st=smoothstep(.45,.0,length(fract(g)-.5))*step(.9925,r)*(.5+3.*fract(r*917.));float mw=exp(-pow(dot(v,normalize(vec3(.6,.25,-.7)))*3.2,2.))*smoothstep(.2,.8,texture2D(uN,v.xz*1.3+v.y).r);
     vec3 g2=v*420.,i2=floor(g2);float r2=h3(i2);st+=smoothstep(.5,0.,length(fract(g2)-.5))*step(.985-mw*.03,r2)*.55;c+=(vec3(.9,.95,1.1)*st+vec3(.035,.04,.07)*mw)*uNight*smoothstep(0.,.2,y);}
+    if(uAur>.01&&v.y>.03){float fa=smoothstep(.45,-.35,v.z)*uAur;if(fa>.005){vec3 a=vec3(0.);float j=h3(vec3(gl_FragCoord.xy,1.))*.6;for(int i=0;i<14;i++){float q=(float(i)+j)/14.,ht=1.+q*1.5;vec2 p=v.xz/(v.y+.06)*ht*.09;float wv=texture2D(uN,vec2(p.x*.55+uT*.0011,.21)).r*.5+texture2D(uN,vec2(p.x*1.7-uT*.0016,.63)).g*.16,dd=abs(p.y+.2+wv*.62-.16);float ray=.45+.9*texture2D(uN,vec2(p.x*4.3+uT*.004,.4)).b;a+=exp(-dd*46.)*ray*mix(vec3(.12,1.,.42),vec3(.62,.18,.85),smoothstep(.1,.95,q))*exp(-q*1.7);}c+=a*.115*fa*smoothstep(.03,.2,v.y)*(1.-uEnv*.5);}}
+    if(uMT>=0.){vec3 h=normalize(mix(uMA,uMB,uMT));vec3 e=normalize(mix(uMA,uMB,max(0.,uMT-.6)));vec3 o=v-h,k=e-h;float q=clamp(dot(o,k)/max(dot(k,k),1e-6),0.,1.),r=length(o-k*q);c+=vec3(1.1,1.25,1.5)*(smoothstep(.0032*(1.-q)+.0006,0.,r)*(1.-q)*3.+exp(-length(o)*300.)*2.2)*sin(min(uMT,1.)*3.1416)*(1.-uEnv);}
+    if(uBow>.01&&v.y>-.02){float a=acos(clamp(dot(v,-uSun),-1.,1.))*57.296,q=(a-40.4)/2.2,q2=(53.6-a)/3.;vec3 b=vec3(0.);if(q>-.3&&q<1.3)b+=clamp(vec3(1.-abs(q-.92)*2.6,1.-abs(q-.55)*2.8,1.-abs(q-.18)*2.8),0.,1.);if(q2>-.3&&q2<1.3)b+=clamp(vec3(1.-abs(q2-.92)*2.6,1.-abs(q2-.55)*2.8,1.-abs(q2-.18)*2.8),0.,1.)*.3;c+=(b*.55+step(a,40.4)*.05)*uBow*(uHo*.6+uSC*.35)*(1.-uEnv);}
     if(v.y>.01){vec2 p=v.xz/(v.y+.16)*.11+uT*.0007;float n=texture2D(uN,p).r*.62+texture2D(uN,p*3.1+.3).g*.27+texture2D(uN,p*8.7).b*.13;float q=texture2D(uN,p+uSun.xz*.012).r*.62+texture2D(uN,p*3.1+.3+uSun.xz*.03).g*.27+.06;
     float k=smoothstep(.72-uCl*.5,.95-uCl*.42,n)*smoothstep(.01,.16,v.y);vec3 lit=uHo*.75+uZ*.35+uSC*uSI*(.13+.3*pow(s,5.)+.75*clamp(n-q+.06,0.,.4));vec3 dk=mix(uZ,uHo,.55)*.72;c=mix(c,mix(dk,lit,clamp(.45+(n-q)*3.2,0.,1.)),k*.93);}
     c=mix(c,uFog,max(uFg*exp(-y*3.),smoothstep(.09,-.01,v.y)*.75));if(uEnv>.5){if(v.y<0.)c=mix(c,(uZ*.35+uHo*.65)*mix(vec3(.17,.2,.1),vec3(.8),uSnow)*(.6+.8*uSI),smoothstep(0.,-.12,v.y));c=min(c,vec3(6.));}gl_FragColor=vec4(c,1.);}` });
@@ -478,6 +481,6 @@ const STEPS = [
     for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); },
   () => { roadMesh(); }, () => { buildings(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
-  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); }
+  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }
 ];
 
