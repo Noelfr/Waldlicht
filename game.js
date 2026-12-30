@@ -35,11 +35,14 @@ const post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uni
 const pScene = new THREE.Scene(), pCam = new THREE.Camera(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; pScene.add(m); }
 let LODt = 0, main = null, VW = 1, VH = 1, tier = state.q === 'auto' ? (touch ? 'mittel' : 'hoch') : state.q; const fr = { x: 0, y: 0, w: 1, h: 1 }; G.sc = 1; G.pr = 1;
 function resize() { VW = IW(); VH = IH(); layout(); build(); }
+let sucher = null; const bau = { k: '', s: '' };
+// Zeichenfläche und Hauptbild ändern sich nur bei neuer Bildschirmgröße oder Qualität. Der Sucher zeichnet in einen Ausschnitt derselben Fläche, so bleibt nach dem Fotomodus alles wie vorher
 function build() {
-  const Q = QU[tier], on = ph.on, w = on ? fr.w : VW, h = on ? fr.h : VH; let pr = Math.min(devicePixelRatio || 1, Q.pr) * G.sc; if (on) pr = Math.min(devicePixelRatio || 1, 2.5, pr * Math.sqrt(Math.min(3, VW * VH / (w * h)))); G.pr = pr; G.vh = h;
-  rn.setPixelRatio(pr); rn.setSize(w, h, false); Object.assign(cv.style, on ? { left: fr.x + 'px', top: fr.y + 'px', width: w + 'px', height: h + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
-  main?.dispose(); const kl = Q.kl || 1; main = pipe(Math.round(w * pr * kl), Math.round(h * pr * kl), Q); post.uniforms.uSharp.value = kl < 1 ? .34 : .16; pvpOk = false; G.refl = true;
-  if (sun.shadow.mapSize.x !== Q.sh) { sun.shadow.mapSize.set(Q.sh, Q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (water.rt.width !== Q.ref) water.rt.setSize(Q.ref, Q.ref); U.uPom.value = Q.pom; grass.userData.n = Math.round(36000 * Q.grass); LODt = 0;
+  const Q = QU[tier], on = ph.on, pr = Math.min(devicePixelRatio || 1, Q.pr) * G.sc, kl = Q.kl || 1, k = [VW, VH, pr, tier].join(); G.pr = pr; G.vh = on ? fr.h : VH;
+  if (bau.k !== k) { bau.k = k; bau.s = ''; rn.setPixelRatio(pr); rn.setSize(VW, VH, false); Object.assign(cv.style, { left: 0, top: 0, width: '100%', height: '100%' }); main?.dispose(); main = pipe(Math.round(VW * pr * kl), Math.round(VH * pr * kl), Q);
+    if (sun.shadow.mapSize.x !== Q.sh) { sun.shadow.mapSize.set(Q.sh, Q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (water.rt.width !== Q.ref) water.rt.setSize(Q.ref, Q.ref); U.uPom.value = Q.pom; grass.userData.n = Math.round(36000 * Q.grass); }
+  const s = on ? fr.w + 'x' + fr.h : ''; if (bau.s !== s || on && !sucher) { bau.s = s; sucher?.dispose(); sucher = on ? pipe(Math.round(fr.w * pr), Math.round(fr.h * pr), Q) : null; }
+  post.uniforms.uSharp.value = !on && kl < 1 ? .34 : .16; pvpOk = false; G.refl = true; LODt = 0;
 }
 const wide = () => VW > VH && VH <= 560;
 function layout() {
@@ -61,8 +64,9 @@ function draw(c, p, aspect, photo) {
   const u = post.uniforms, k = photo || ph.on; if (photo || G.refl) { reflect(rn, c); G.refl = false; } body.ghost(true); rn.setRenderTarget(p.rt); rn.render(scene, c); runPasses(rn, p, c, sky.L); rn.setRenderTarget(G.ziel || null);
   u.tC.value = p.hdr.texture; u.tD.value = p.rt.depthTexture; u.tB.value = p.b.texture; u.tB2.value = p.c.texture; u.uA.value = aspect; u.uE.value = autoE() * (k ? 2 ** ph.ev : 1); u.uVig.value = photo ? .18 : ph.on ? 0 : .22; u.uG.value = k && ph.film > 3 ? .035 : 0; u.uTap.value = photo ? 150 : p.q.tap;
   _m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); if (!photo) { u.uMB.value = state.mb && !ph.on && pvpOk && playing ? clamp(.016 / Math.max(rawDt, .008), .3, 1) * .7 : 0; u.uIVP.value.copy(_m).invert(); u.uPVP.value.copy(pvp); pvp.copy(_m); pvpOk = true; } else u.uMB.value = 0;
-  u.uK.value = k ? kOf() : 0; u.uF.value.set(k ? ph.fx : .5, k ? 1 - ph.fy : .5); look(k ? ph.film : 0); rn.render(pScene, pCam);
+  u.uK.value = k ? kOf() : 0; u.uF.value.set(k ? ph.fx : .5, k ? 1 - ph.fy : .5); look(k ? ph.film : 0); if (ph.on && !photo) { rn.setClearColor(RAND, 1); rn.setViewport(fr.x, VH - fr.y - fr.h, fr.w, fr.h); rn.render(pScene, pCam); rn.setViewport(0, 0, VW, VH); rn.setClearColor(0, 1); } else rn.render(pScene, pCam);
 }
+const RAND = new THREE.Color('#1d2a1c');
 let rawDt = .016;
 // Kamera-Display: eigenes Bild durch das Objektiv
 const lens = new THREE.PerspectiveCamera(40, 1.56, .05, 2600), lensRT = new THREE.WebGLRenderTarget(288, 184, { type: THREE.HalfFloatType });
@@ -145,8 +149,8 @@ async function shoot() {
   try {
     pcam.position.copy(cam.position); pcam.rotation.copy(cam.rotation); pcam.fov = frameFov() * 180 / PI; pcam.aspect = a; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(); pcam.matrixWorldInverse.copy(pcam.matrixWorld).invert();
     // Das Foto entsteht in einem eigenen Puffer. Die Zeichenfläche bleibt unangetastet und der Speicher des Suchers wird vorher frei, sonst bremst iOS danach dauerhaft
-    main.dispose(); post.uniforms.uSharp.value = .16; const Q = QU[tier], r = pipe(w, h, { ...Q, ms: 4, ao: Math.max(Q.ao, 10), vol: Math.max(Q.vol, 22), half: .5 }), z = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), px = new Uint8Array(w * h * 4);
-    try { if (tier === 'sparsam') U.uPom.value = 8; cull(cam, Math.max(1, ph.f / 30) * 2.3, true); setVis('main'); G.ziel = z; draw(pcam, r, a, true); rn.readRenderTargetPixels(z, 0, 0, w, h, px); } finally { G.ziel = null; rn.setRenderTarget(null); r.dispose(); z.dispose(); U.uPom.value = Q.pom; post.uniforms.uSharp.value = Q.kl < 1 ? .34 : .16; LODt = 0; G.refl = true; pvpOk = false; camSet(); }
+    sucher?.dispose(); post.uniforms.uSharp.value = .16; const Q = QU[tier], r = pipe(w, h, { ...Q, ms: 4, ao: Math.max(Q.ao, 10), vol: Math.max(Q.vol, 22), half: .5 }), z = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), px = new Uint8Array(w * h * 4);
+    try { if (tier === 'sparsam') U.uPom.value = 8; cull(cam, Math.max(1, ph.f / 30) * 2.3, true); setVis('main'); G.ziel = z; draw(pcam, r, a, true); rn.readRenderTargetPixels(z, 0, 0, w, h, px); } finally { G.ziel = null; rn.setRenderTarget(null); r.dispose(); z.dispose(); U.uPom.value = Q.pom; post.uniforms.uSharp.value = .16; LODt = 0; G.refl = true; pvpOk = false; camSet(); }
     const I = new ImageData(w, h), l = w * 4; for (let y = 0; y < h; y++) I.data.set(px.subarray((h - 1 - y) * l, (h - y) * l), y * l); for (let q = 3; q < I.data.length; q += 4) I.data[q] = 255; c2.getContext('2d', { willReadFrequently: true }).putImageData(I, 0, 0); id = motifs(pcam);
   } catch (e) { console.error(e); busy = false; return toast('Das Foto hat nicht geklappt. Versuch es noch einmal.'); }
   const b = await new Promise(r => c2.toBlob(r, 'image/jpeg', .92)), k = b && await klein(c2); c2.width = c2.height = 0; if (!b) { busy = false; return toast('Das Foto hat nicht geklappt. Versuch es noch einmal.'); }
@@ -200,7 +204,7 @@ $('del').onclick = async () => { if ($('del').textContent === 'Löschen') return
 
 /* ---------- Oberfläche ---------- */
 let tt; function toast(s) { const o = $('toast'); o.textContent = s; o.hidden = false; clearTimeout(tt); tt = setTimeout(() => o.hidden = true, 3200); }
-function photo(on) { if (on !== ph.on) SFX[on ? 'heben' : 'senken'](); ph.on = on; if (!on) { lock = false; before = null; frames = 0; ema = 16; } $('vf').hidden = !on; $('hud').hidden = on; $('hint').hidden = true; if (on) { ph.fx = ph.fy = .5; tabs(); info(); $('dial').classList.toggle('off', wide()); } resize(); LODt = 0; }
+function photo(on) { if (on !== ph.on) SFX[on ? 'heben' : 'senken'](); ph.on = on; if (!on) ruhe = performance.now() + 1500; $('vf').hidden = !on; $('hud').hidden = on; $('hint').hidden = true; if (on) { ph.fx = ph.fy = .5; tabs(); info(); $('dial').classList.toggle('off', wide()); } resize(); LODt = 0; }
 const TAB = { zoom: ['Zoom', 0, 100, 1, () => Math.log(ph.f / 18) / Math.log(300 / 18) * 100, v => ph.f = 18 * Math.pow(300 / 18, v / 100), () => Math.round(ph.f) + ' mm'], blende: ['Blende', 0, 6, 1, () => NS.indexOf(ph.N), v => ph.N = NS[v], () => ph.N ? 'f/' + ph.N : 'scharf'], licht: ['Licht', -2, 2, .1, () => ph.ev, v => ph.ev = +v, () => (ph.ev > 0 ? '+' : '') + ph.ev.toFixed(1)], film: ['Film'] };
 function tabs() {
   $('tabs').innerHTML = Object.keys(TAB).map(k => `<button data-k="${k}" aria-pressed="${k === ph.tab}">${TAB[k][0]}</button>`).join(''); const T = TAB[ph.tab], f = ph.tab === 'film', r = $('rng'); r.hidden = $('val').hidden = f; $('films').hidden = !f;
@@ -217,7 +221,7 @@ function sofort(id, f) { let t = -1e9; const b = $(id); b.addEventListener('poin
 sofort('shot', () => shoot()); sofort('bDuck', duck); sofort('vduck', duck); sofort('bJump', jump); sofort('bRun', runT);
 { const down = new Map(); document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); if (!e.isPrimary && b && !/^(shot|bDuck|vduck|bJump|bRun)$/.test(b.id)) down.set(e.pointerId, b); }, true); document.addEventListener('pointerup', e => { const b = down.get(e.pointerId); down.delete(e.pointerId); if (b && e.target.closest?.('button') === b) { b.dataset.t = performance.now(); b.click(); } }, true); document.addEventListener('pointercancel', e => down.delete(e.pointerId), true); }
 function sheet(id) { SFX.auf(); open = id; $(id).hidden = false; if (id === 'alb') album(true); if (id === 'map') mapOpen(); if (id === 'sky') skyUI(); if (id === 'set') setUI(); }
-function closeSheet() { SFX.zu(); if (!$('one').hidden) { $('one').hidden = true; $('gross').removeAttribute('src'); return; } if (open === 'alb') { $('grid').replaceChildren(); BL.forEach(b => b.querySelector('img').removeAttribute('src')); } if (open) $(open).hidden = true; open = null; saveS(); }
+function closeSheet() { SFX.zu(); if (!playing && open === 'alb' && $('one').hidden) { startBau(); eigene(); } if (!$('one').hidden) { $('one').hidden = true; $('gross').removeAttribute('src'); return; } if (open === 'alb') { $('grid').replaceChildren(); BL.forEach(b => b.querySelector('img').removeAttribute('src')); } if (open) $(open).hidden = true; open = null; saveS(); }
 $('bMap').onclick = () => sheet('map'); $('bSky').onclick = () => sheet('sky'); $('bAlb').onclick = $('thumb').onclick = () => sheet('alb'); document.querySelectorAll('.sheet .x').forEach(b => b.onclick = closeSheet);
 const PRE = [['Sonnig', 12.5, [.05, .2, 0, 0, .3]], ['Goldene Stunde', 17, [.2, .35, 0, 0, .2]], ['Nebelmorgen', 7.3, [.7, .3, 0, 0, .08]], ['Regen', 14, [.25, .9, .7, 0, .5]], ['Winter', 10, [.2, .55, 0, .5, .2]], ['Sternennacht', 23, [.05, .05, 0, 0, .15]]];
 const WS = [['fog', 'Nebel', ['keiner', 'leicht', 'mittel', 'dicht', 'sehr dicht']], ['cloud', 'Wolken', ['klar', 'wenige', 'einige', 'viele', 'bedeckt']], ['rain', 'Regen', ['keiner', 'Niesel', 'Regen', 'stark', 'Wolkenbruch']], ['snow', 'Schnee', ['keiner', 'Flocken', 'Schneefall', 'stark', 'Schneesturm']], ['wind', 'Wind', ['still', 'leicht', 'mäßig', 'stark', 'Sturm']]];
@@ -264,20 +268,20 @@ const saveS = () => { Object.assign(state, { x: pl.up ? TOWER.x : pl.x, z: pl.up
 /* ---------- Schleife ---------- */
 let last = 0, time = 0, fc = 0, slow = 0, frames = 0, ema = 16, tS = 0; const fwd = new V3(), lastL = new V3(9, 9, 9);
 function tick(now) {
-  requestAnimationFrame(tick); if (document.hidden || !playing && fc > 3 && (tick.h = ((tick.h || 0) + 1) % 3)) return; const tA = performance.now(), raw = now - last; last = now; const dt = Math.min(.05, raw / 1000 || .016); time += dt; U.uT.value = time;
+  requestAnimationFrame(tick); if (document.hidden) return; if (!playing && fc > 8) { last = now; return; } const tA = performance.now(), raw = now - last; last = now; const dt = Math.min(.05, raw / 1000 || .016); time += dt; U.uT.value = time;
   if (playing && !state.frz && open !== 'sky') state.t = (state.t + dt / 120) % 24;
   if (!playing) pl.yaw = state.yaw + Math.sin(time * .08) * .12; move(dt); camSet(); U.uCam.value.copy(cam.position); skyUpdate(state.t, cam.position, fc ? dt : 9); if (!fc) cullInit(); lifeUpdate(dt, time, pl); bodyUpdate(dt, time); rawDt = raw / 1000; if (!fc) cull(cam, 1, true); worldLight(rn, time, sky.L); if (!fc) worldLight(rn, time, sky.L);
   if (open && open !== 'sky' && open !== 'set') { if (raw < 100) takt0 = lerp(takt0 || raw, raw, .06); return; } // ohne Zeichnen zeigt sich der Takt, den das iPhone freigibt
   cull(cam, ph.on ? Math.max(1, ph.f / 30) : 1, LODt <= 0); LODt = 1; setVis('main'); const takt = fc++ % 6; if (takt % 3 === 0) shadowPass(rn); else if (takt % 3 === 1) G.refl = true; else if (takt === 2 && !ph.on && playing && body.raise < .5) lensDraw(); // Zusatzbilder abwechselnd, nie zwei im selben Bild
-  draw(cam, main, cam.aspect);
+  draw(cam, ph.on ? sucher : main, cam.aspect);
   if (playing) { const near = Math.hypot(pl.x - TOWER.x, pl.z - TOWER.z) < 5; const b = $('use'), h = !(near || pl.up); if (b.hidden !== h) b.hidden = h; const s = pl.up ? 'Vom Turm steigen' : 'Auf den Turm steigen'; if (b.textContent !== s) b.textContent = s; sound(time); if ((tS += dt) > 4) { tS = 0; saveS(); } }
   if (state.fps && playing) bildrate(now, performance.now() - tA);
-  if (raw < 250 && !busy && playing && !open && !lock) auto(raw);
+  if (raw < 250 && !busy && playing && !open && !lock && !ph.on && now > ruhe) auto(raw);
 }
 // Automatik: nur herunterschalten, wenn es wirklich hilft (30 Bilder/s im Stromsparmodus sind in Ordnung)
 let lock = false, before = null; const LADA = [['hoch', 1], ['hoch', .8], ['mittel', 1], ['mittel', .8], ['sparsam', 1], ['sparsam', .8]];
 // Bildrate-Anzeige: Bilder pro Sekunde, Rechenzeit im Code, aktuelle Auflösung
-let takt0 = 0, fpN = 0, fpT = 0, fpJ = 0; function bildrate(now, js) { fpN++; fpJ += js; if (now - fpT < 500) return; if (fpT) $('fps').textContent = `${Math.round(fpN * 1000 / (now - fpT))} FPS, ${(fpJ / fpN).toFixed(1)} ms, ${QN[tier]} ${Math.round(G.sc * 100)} %${takt0 ? ', Takt ' + Math.round(1000 / takt0) : ''}`; fpT = now; fpN = fpJ = 0; }
+let ruhe = 0, takt0 = 0, fpN = 0, fpT = 0, fpJ = 0; function bildrate(now, js) { fpN++; fpJ += js; if (now - fpT < 500) return; if (fpT) $('fps').textContent = `${Math.round(fpN * 1000 / (now - fpT))} FPS, ${(fpJ / fpN).toFixed(1)} ms, ${QN[tier]} ${Math.round(G.sc * 100)} %${takt0 ? ', Takt ' + Math.round(1000 / takt0) : ''}`; fpT = now; fpN = fpJ = 0; }
 function auto(raw) {
   ema = lerp(ema, raw, .05); if (++frames < 75) return; const LAD = state.q === 'auto' ? LADA : [[tier, 1], [tier, .87], [tier, .75], [tier, .65]], i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; resize(); };
   if (before && ema > before.e * .96) { const j = before.i; before = null; lock = true; return to(j); } if (ema > 21 && i >= 0 && i < LAD.length - 1) { before = { e: ema, i }; to(i + 1); } else { frames = 40; before = null; }
@@ -285,13 +289,13 @@ function auto(raw) {
 $('keys').textContent = touch ? (DREH && ALSAPP ? 'Drehsperre aus und Handy quer halten: Dann verschwindet auch die Uhrzeit.' : '') : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
 // Zurück zum Startbildschirm, das Spiel wartet solange
 const leise = k => mg && mg.gain.setTargetAtTime(vol() * k, ac.currentTime, .3);
-function menue() { los(); saveS(); SFX.auf(); leise(.35); playing = false; $('hud').hidden = true; startBau(); eigene(); $('go').textContent = 'Weiterspielen'; $('mrow').hidden = false; $('start').hidden = false; }
+function menue() { los(); saveS(); SFX.auf(); leise(.35); playing = false; $('hud').hidden = true; startBau(); eigene(); $('go').textContent = 'Weiterspielen'; menue.war = 1; $('start').hidden = false; }
 // Eigene Fotos aus dem Album mischen sich unter die Ladebilder
-function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = url(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
+function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = urlK(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
 (async () => {
   const go = $('go'), all = STEPS.length + 3; DB = await dbOpen(); const L = await dbDo('getAll'); if (L) shots = L.sort((a, b) => b.id - a.id); eigene(); for (let i = 0; i < STEPS.length; i++) { ladeStand(i / all); await new Promise(r => setTimeout(r, 40)); STEPS[i](); }
   ladeStand(STEPS.length / all); await new Promise(r => setTimeout(r, 40)); lifeInit(); bodyInit(); thumb();
   pl.y = floorY(pl.x, pl.z); resize(); addEventListener('resize', resize); if (touch) addEventListener('resize', () => { if (!DREH) $('keys').textContent = ''; }); ladeStand((all - 1) / all); await new Promise(r => setTimeout(r, 40)); requestAnimationFrame(tick); await new Promise(r => { const t0 = Date.now(), w = () => fc > 2 || Date.now() - t0 > 15000 ? r() : setTimeout(w, 60); w(); }); $('start').classList.remove('load'); go.disabled = false; go.textContent = 'Losgehen';
   $('bHome').onclick = menue; $('mAlb').onclick = () => sheet('alb'); $('mSet').onclick = () => sheet('set');
-  go.onclick = () => { audio(); leise(1); $('start').hidden = true; $('pic').replaceChildren(); $('tip').replaceChildren(); $('hud').hidden = false; $('fps').hidden = !state.fps; playing = true; pl.yaw = state.yaw; if (!touch || !$('mrow').hidden) $('hint').hidden = true; else setTimeout(() => $('hint').hidden = true, 9000); };
+  go.onclick = () => { audio(); leise(1); $('start').hidden = true; $('pic').replaceChildren(); $('tip').replaceChildren(); $('hud').hidden = false; $('fps').hidden = !state.fps; playing = true; pl.yaw = state.yaw; if (!touch || menue.war) $('hint').hidden = true; else setTimeout(() => $('hint').hidden = true, 9000); };
 })().catch(e => { console.error(e); $('go').textContent = 'Dieses Gerät kann die 3D-Welt nicht laden'; });
