@@ -1,5 +1,5 @@
 // Web-App: offline spielbar, holt Updates zuverlässig, Bildschirm bleibt an
-const VERSION = '12';
+const VERSION = '13';
 navigator.storage?.persist?.().catch(() => { });
 let wach = null; const wachHalten = async () => { try { if (document.visibilityState === 'visible') wach = await navigator.wakeLock?.request('screen'); } catch { } };
 document.getElementById('go').addEventListener('click', wachHalten); document.addEventListener('visibilitychange', () => { if (playing) wachHalten(); });

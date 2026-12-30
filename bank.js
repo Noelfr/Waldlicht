@@ -1,11 +1,11 @@
 // Werkbank: Tisch von oben mit Büchern, Karte, Kamera und Wechselobjektiven, in echtem 3D
 const OBJ = [
-  { id: 'reise', n: 'Reisezoom', t: '24 bis 120 mm', a: 24, b: 120, N: [0, 8, 5.6, 4], k: 1, d: 'Der Alleskönner für unterwegs. Vom weiten Tal bis zur Kirchturmuhr.' },
-  { id: 'fisch', n: 'Fischauge', t: '8 mm', a: 8, b: 8, N: [0, 5.6, 2.8], k: 1, fi: 1, d: 'Fast ein halber Rundumblick, alles wölbt sich. Richte es im Wald mal nach oben.' },
-  { id: 'tele', n: 'Tele', t: '100 bis 400 mm', a: 100, b: 400, N: [0, 8, 5.6, 4], k: 1.2, d: 'Holt scheue Tiere ganz nah heran, ohne dass sie dich bemerken.' },
-  { id: 'makro', n: 'Makro', t: '90 mm', a: 90, b: 90, N: [0, 8, 5.6, 4, 2.8], k: 3.2, d: 'Für die kleinen Dinge. Geh in die Hocke und ganz nah an Blüten heran.' },
-  { id: 'licht', n: 'Lichtriese', t: '50 mm, f/1.2', a: 50, b: 50, N: [0, 4, 2.8, 2, 1.4, 1.2], k: 1.9, d: 'Riesige Blende. Der Hintergrund schmilzt weg, perfekt für Porträts von Tieren.' },
-  { id: 'floh', n: 'Flohmarktlinse', s: 'Flohmarkt', t: '35 mm, von 1962', a: 35, b: 35, N: [0, 4, 2.8, 2], k: 1.5, alt: 1, d: 'Für drei Euro ergattert. Farbsäume, warme Lichtflecken und ein Wirbel am Rand.' }
+  { id: 'reise', g: 'Landschaft, Dorf, unterwegs', n: 'Reisezoom', t: '24 bis 120 mm', a: 24, b: 120, N: [0, 8, 5.6, 4], k: 1, d: 'Der Alleskönner für unterwegs. Vom weiten Tal bis zur Kirchturmuhr.' },
+  { id: 'fisch', g: 'Wald von unten, Himmel, verrückte Bilder', n: 'Fischauge', t: '8 mm', a: 8, b: 8, N: [0, 5.6, 2.8], k: 1, fi: 1, d: 'Fast ein halber Rundumblick, alles wölbt sich. Richte es im Wald mal nach oben.' },
+  { id: 'tele', g: 'Rehe, Füchse, Vögel, Kirchturm', n: 'Tele', t: '100 bis 400 mm', a: 100, b: 400, N: [0, 8, 5.6, 4], k: 1.2, d: 'Holt scheue Tiere ganz nah heran, ohne dass sie dich bemerken.' },
+  { id: 'makro', g: 'Blüten, Gräser, Schmetterlinge', n: 'Makro', t: '90 mm', a: 90, b: 90, N: [0, 8, 5.6, 4, 2.8], k: 3.2, d: 'Für die kleinen Dinge. Geh in die Hocke und ganz nah an Blüten heran.' },
+  { id: 'licht', g: 'Tiere, Dämmerung, weicher Hintergrund', n: 'Lichtriese', t: '50 mm, f/1.2', a: 50, b: 50, N: [0, 4, 2.8, 2, 1.4, 1.2], k: 1.9, d: 'Riesige Blende. Der Hintergrund schmilzt weg, perfekt für Porträts von Tieren.' },
+  { id: 'floh', g: 'Autos, Abendlicht, Erinnerungsfotos', n: 'Flohmarktlinse', s: 'Flohmarkt', t: '35 mm, von 1962', a: 35, b: 35, N: [0, 4, 2.8, 2], k: 1.5, alt: 1, d: 'Für drei Euro ergattert. Farbsäume, warme Lichtflecken und ein Wirbel am Rand.' }
 ];
 const ob = () => OBJ.find(o => o.id === state.obj) || OBJ[0];
 // Objektiv entlang -z, Bajonett bei z = 0
@@ -20,7 +20,7 @@ function linse(id) {
     floh: () => [R(.031, .008, 0, S, 7), R(.028, .012, .008, 0xb08d4a, 7), ...kn(.029, .009, .02, 0xc9cbca, 36, 7), R(.0285, .01, .02, S, 7), R(.0265, .006, .03, 0x1d1c1a, 6), ...st(.0266, .033, 0xf4d9a0, 7), R(.027, .008, .036, S, 7), ...gl(.0195, .043, 0x3a2208)]
   }; return merge(D[id]());
 }
-const TI = { an: false, L: {}, ob: [], z: 0, von: null, nach: null, t: 1, d: .8, ziel: 'tisch', dx: 0, dz: 0, pick: null, wx: null };
+const TI = { an: false, L: {}, ob: [], z: 0, von: null, nach: null, t: 1, d: .8, ziel: 'tisch', dx: 0, dz: 0, heb: null, wx: null };
 const BLICK = { tisch: [0, 12.3, 6.4, 0, 0, .15], kamera: [3.45, 7.7, 4.7, 3.45, 0, .42], album: [-6.1, 3.4, .1, -6.1, 0, -1.2], fuehrer: [-2.2, 3.2, -1.2, -2.2, 0, -2.2], auftrag: [-2.7, 3, 2.6, -2.7, 0, 1.75], karte: [-6.3, 3.2, 3.3, -6.3, 0, 2.35] };
 function tischBau() {
   if (TI.s) return; const s = TI.s = new THREE.Scene(), g = 10; TI.c = new THREE.PerspectiveCamera(38, 1, .3, 60); TI.m = uber({}, 'bnk', { sn: '0.', wet: '0.', def: { SBIAS: '.0012' } });
@@ -65,15 +65,19 @@ function linsenHin() { for (const k in TI.L) { const l = TI.L[k]; l.position.cop
 function linseKamera() { if (!body.linse) return; body.linse.geometry = body.LG[ob().id] = body.LG[ob().id] || linse(ob().id); }
 // Wechsel: altes abdrehen, anheben, ablegen. Neues holen, aufsetzen, einrasten
 function wechsel(q) {
-  if (TI.wx || q.id === ob().id) return; const a = TI.L[ob().id], b = TI.L[q.id]; TI.wx = { a, b, q, t: 0, F: FASS(), k: {} }; state.obj = q.id; ph.f = clamp(ph.f, q.a, q.b); if (!q.N.includes(ph.N)) ph.N = q.N[Math.min(1, q.N.length - 1)]; linseKamera(); saveS(); zettel(q);
+  if (TI.wx || q.id === ob().id) return; const a = TI.L[ob().id], b = TI.L[q.id]; TI.wx = { a, b, q, t: 0, F: FASS(), k: {}, B: b.position.clone(), R: [b.rotation.x, b.rotation.y > PI ? b.rotation.y - 6.2832 : b.rotation.y] }; TI.heb = null; state.obj = q.id; ph.f = clamp(ph.f, q.a, q.b); if (!q.N.includes(ph.N)) ph.N = q.N[Math.min(1, q.N.length - 1)]; linseKamera(); saveS(); zettel(q);
 }
 const smo = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function heben(id) { if (TI.heb === id) return; if (TI.heb) SFX.ablegen(); TI.heb = id; if (id) SFX.los(); }
+function hebeBild(dt) {
+  const k = 1 - Math.exp(-dt * 7.5); for (const id in TI.L) { const l = TI.L[id]; if (id === ob().id || TI.wx && (TI.wx.a === l || TI.wx.b === l)) continue; const h = TI.heb === id, z = l.userData.slot; l.position.x = lerp(l.position.x, z.x - (h ? .25 : 0), k); l.position.z = lerp(l.position.z, z.z + (h ? .3 : 0), k); l.position.y = lerp(l.position.y, z.y + (h ? (id === 'tele' ? 1.1 : 1.9) + Math.sin(time * 1.8) * .06 : 0), k); l.rotation.x = lerp(l.rotation.x, h ? .42 : 0, k); if (h) l.rotation.y = (l.rotation.y + dt * .7) % 6.2832; else { const a = l.rotation.y > PI ? l.rotation.y - 6.2832 : l.rotation.y; l.rotation.y = lerp(a, 0, k); } l.rotation.z = lerp(l.rotation.z, 0, k); }
+}
 function wechselBild(dt) {
   const w = TI.wx; if (!w) return; w.t += dt; const t = w.t, S = (n, at, f) => { if (t > at && !w.k[n]) { w.k[n] = 1; f(); } }, bogen = (l, A, B, x, h) => { const e = smo(x); l.position.lerpVectors(A, B, e); l.position.y += Math.sin(e * PI) * h; }, up = new V3(0, 1.5, 0);
   S('a', .02, () => SFX.dreh()); S('b', .5, () => SFX.los()); S('c', 1.18, () => SFX.ablegen()); S('d', 1.95, () => SFX.dreh()); S('e', 2.3, () => { SFX.rein(); TI.st = 1; });
   { const l = w.a, z = l.userData.slot, H = w.F.clone().add(up); if (t < .45) { l.position.copy(w.F); l.rotation.y = smo(t / .45) * 1.35; l.position.y += smo(t / .45) * .05; } else if (t < .75) { l.position.lerpVectors(w.F, H, smo((t - .45) / .3)); } else { bogen(l, H, z, (t - .75) / .5, .5); l.rotation.y = 1.35 * (1 - smo((t - .75) / .5)); l.rotation.z = Math.sin(clamp((t - .75) / .5, 0, 1) * PI) * -.3; } }
-  { const l = w.b, z = l.userData.slot, H = w.F.clone().add(up); if (t > .85) { if (t < 1.65) { bogen(l, z, H, (t - .85) / .8, 1.1); l.rotation.z = Math.sin(clamp((t - .85) / .8, 0, 1) * PI) * .35; l.rotation.y = -1.35 * smo((t - .85) / .8); } else if (t < 1.95) { l.rotation.set(0, -1.35, 0); l.position.lerpVectors(H, w.F, smo((t - 1.65) / .3)); l.position.y += .04; } else { l.position.copy(w.F); l.position.y += .04 * (1 - smo((t - 1.95) / .35)); l.rotation.set(0, -1.35 * (1 - smo((t - 1.95) / .35)), 0); } } }
-  if (t > 2.42) { TI.wx = null; linsenHin(); toast(w.q.n + ' ist drauf'); }
+  { const l = w.b, H = w.F.clone().add(up); if (t > .85) { if (t < 1.65) { const e = smo((t - .85) / .8); bogen(l, w.B, H, (t - .85) / .8, .7); l.rotation.x = w.R[0] * (1 - e); l.rotation.z = Math.sin(clamp((t - .85) / .8, 0, 1) * PI) * .35; l.rotation.y = lerp(w.R[1], -1.35, e); } else if (t < 1.95) { l.rotation.set(0, -1.35, 0); l.position.lerpVectors(H, w.F, smo((t - 1.65) / .3)); l.position.y += .04; } else { l.position.copy(w.F); l.position.y += .04 * (1 - smo((t - 1.95) / .35)); l.rotation.set(0, -1.35 * (1 - smo((t - 1.95) / .35)), 0); } } }
+  if (t > 2.42) { TI.wx = null; linsenHin(); zettel(w.q); }
 }
 function fahrt(z, d = .85) { TI.ziel = z; TI.von = TI.b ? [...TI.b] : [...BLICK.tisch]; TI.nach = BLICK[z]; TI.t = 0; TI.d = d; }
 function tischAuf(von, ziel = 'tisch') {
@@ -81,21 +85,21 @@ function tischAuf(von, ziel = 'tisch') {
   const w = Math.round(VW * Math.min(devicePixelRatio || 1, 2)), h = Math.round(VH * Math.min(devicePixelRatio || 1, 2)); TI.rt?.dispose(); TI.rt = new THREE.WebGLRenderTarget(w, h, { type: HF, samples: 4 }); if (!TI.wx) linsenHin(); for (const o of TI.ob) if (o.userData.k) o.userData.k.rotation.z = von === o.userData.id ? 2.5 : 0; zettel(ziel === 'kamera' ? ob() : null);
   shots.slice(0, 3).forEach((s, i) => { const m = TI.bild[i]; if (m.userData.s === s.id) return; m.userData.s = s.id; new THREE.TextureLoader().load(urlK(s), t => { t.colorSpace = THREE.SRGBColorSpace; const a = (s.a || 1.5) / 1.5; if (a < 1) { t.repeat.set(1, a); t.offset.set(0, (1 - a) / 2); } else { t.repeat.set(1 / a, 1); t.offset.set((1 - 1 / a) / 2, 0); } m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true; }); }); musik();
 }
-function tischZu(still) { TI.an = false; document.documentElement.classList.remove('aufTisch'); if (envRT) oktaeder(rn, envRT); TI.rt?.dispose(); TI.rt = null; G.refl = true; LODt = 0; pvpOk = false; ruhe = performance.now() + 1500; if (!still) { const f = TI.zur?.foto; TI.zur = null; if (f && playing) setTimeout(() => photo(true), 30); } }
-function zettel(q) { const z = $('zettel'); z.hidden = !q; if (q) { z.innerHTML = `<b>${q.n}</b><i>${q.t}</i><span>${q.d}</span>`; z.classList.remove('neu'); void z.offsetWidth; z.classList.add('neu'); } $('tzu').hidden = TI.ziel === 'tisch'; }
+function tischZu(still) { TI.an = false; TI.heb = null; document.documentElement.classList.remove('aufTisch'); if (envRT) oktaeder(rn, envRT); TI.rt?.dispose(); TI.rt = null; G.refl = true; LODt = 0; pvpOk = false; ruhe = performance.now() + 1500; if (!still) { const f = TI.zur?.foto; TI.zur = null; if (f && playing) setTimeout(() => photo(true), 30); } }
+function zettel(q) { const z = $('zettel'); z.hidden = !q || !!TI.wx; if (q && !TI.wx) { const an = q.id === ob().id, bl = Math.min(...q.N.filter(n => n)); z.innerHTML = an ? `<b>${q.n}</b><i>${q.t}</i><em>Ist gerade dran</em>` : `<b>${q.n}</b><i>${q.t}</i><span>${q.d}</span><span class="gut"><u>Gut für</u> ${q.g}</span><span class="gut"><u>Blende</u> bis f/${bl}, ${q.a === q.b ? 'kein Zoom' : 'mit Zoom'}</span><button id="dran">Dranmachen</button>`; if (!an) $('dran').onclick = () => { if (TI.wx) return; wechsel(q); }; z.classList.remove('neu'); void z.offsetWidth; z.classList.add('neu'); } $('tzu').hidden = TI.ziel === 'tisch'; }
 const TM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null } }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb*.86;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));vec2 q=v-.5;c*=1.-.55*smoothstep(.25,.95,length(q)*1.3);float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5;gl_FragColor=vec4(c+n*.008,1.);}' });
 function tischBild(dt, t) {
   const c = TI.c; TI.t = Math.min(1, TI.t + dt / TI.d); const e = 1 - (1 - TI.t) ** 3, m = TI.t < 1 ? smo(TI.t) * .5 + e * .5 : 1; TI.b = TI.nach.map((v, i) => lerp(TI.von[i], v, m)); TI.dx = lerp(TI.dx, TI.px || 0, 1 - Math.exp(-dt * 7)); TI.dz = lerp(TI.dz, TI.pz || 0, 1 - Math.exp(-dt * 7)); TI.st = (TI.st || 0) * Math.exp(-dt * 9); const b = TI.b, sw = Math.sin(t * .35) * .12;
   c.aspect = VW / VH; const k = Math.max(1, 1.9 / c.aspect); c.position.set(b[0] + sw + TI.dx, b[1] * k + Math.sin(t * 40) * .03 * TI.st, b[2] * k + Math.cos(t * .27) * .08 + TI.dz); c.lookAt(b[3] + TI.dx * .8, b[4], b[5] + TI.dz * .8); c.updateProjectionMatrix(); c.updateMatrixWorld();
   TI.blatt.rotation.set(Math.sin(t * .8) * .06, Math.sin(t * .5) * .08, Math.sin(t * 1.1) * .05); TI.dampf.forEach((q, i) => { const f = (t * .22 + i / 4) % 1; q.position.set(3.15 + Math.sin(f * 5 + i * 2 + t * .4) * .14 * f, 1 + f * 1.9, -2.9 - f * .3); q.scale.setScalar(.35 + f * .9); q.material.opacity = Math.sin(f * PI) * .13; });
   for (const o of TI.ob) { const K = o.userData.k; if (K) { const z = TI.wahl === o.userData.id ? 2.6 : 0; K.rotation.z = lerp(K.rotation.z, z, 1 - Math.exp(-dt * (z ? 7 : 5))); } }
-  wechselBild(dt); TI.kam.position.y = .37 - .03 * TI.st;
+  hebeBild(dt); wechselBild(dt); TI.kam.position.y = .37 - .03 * TI.st;
   const sn = U.uSnow.value, wt = U.uWet.value, nt = U.uNight.value, fe = U.uFeu.value.w; U.uSnow.value = U.uWet.value = U.uNight.value = U.uFeu.value.w = 0; rn.shadowMap.needsUpdate = true; rn.setRenderTarget(TI.rt); rn.clear(); rn.render(TI.s, c); rn.setRenderTarget(null); TM.uniforms.t.value = TI.rt.texture; fs(rn, TM, null); U.uSnow.value = sn; U.uWet.value = wt; U.uNight.value = nt; U.uFeu.value.w = fe;
   // Schildchen unter den Dingen
   const zeig = TI.ziel === 'tisch' && TI.t > .55 && !TI.wahl; for (const d of $('schilder').children) { const o = TI.ob.find(q => q.userData.name && q.userData.id === d.dataset.o), h = { album: 1.75, fuehrer: 1.7, auftrag: 1.5, karte: 1.35, kamera: 1.75 }[d.dataset.o]; TI.vk.set(0, .1, h).applyMatrix4(o.matrixWorld).project(c); d.style.transform = `translate(${((TI.vk.x + 1) / 2 * VW).toFixed(1)}px,${((1 - TI.vk.y) / 2 * VH).toFixed(1)}px) translate(-50%,-50%) rotate(${d.dataset.r}deg)`; d.style.opacity = zeig ? 1 : 0; d.style.pointerEvents = zeig ? '' : 'none'; }
 }
 function tischTipp(x, y) {
   if (TI.t < .35 || TI.wx || TI.wahl) return; const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / VW * 2 - 1, 1 - y / VH * 2), TI.c); const A = r.intersectObjects([...TI.ob, ...Object.values(TI.L)], true); let id = null, q = null; for (const h of A) { let o = h.object; while (o && !o.userData.id) o = o.parent; if (o) { id = o.userData.id; q = o.userData.q; break; } }
-  if (!id) { if (TI.ziel !== 'tisch') { fahrt('tisch'); zettel(null); SFX.zu('map'); } return; } if (id === 'linse') { if (TI.ziel !== 'kamera') { fahrt('kamera'); } if (q.id !== ob().id) wechsel(q); zettel(q); $('tzu').hidden = false; return; } tischWahl(id);
+  if (!id) { if (TI.ziel !== 'tisch') { if (TI.heb) { heben(null); zettel(ob()); } else { fahrt('tisch'); zettel(null); } } return; } if (id === 'linse') { if (TI.ziel !== 'kamera') { fahrt('kamera'); } heben(q.id === ob().id ? null : q.id); zettel(q); $('tzu').hidden = false; return; } tischWahl(id);
 }
-function tischWahl(id) { if (TI.wx || TI.wahl) return; if (id === 'kamera') { if (TI.ziel !== 'kamera') { SFX.tap(); fahrt('kamera'); zettel(ob()); } return; } TI.wahl = id; SFX.auf(id === 'karte' ? 'map' : 'alb'); fahrt(id, .62); setTimeout(() => { if (open !== 'tisch' || TI.wahl !== id) return; const z = TI.zur; $('tisch').hidden = true; tischZu(true); TI.zur = z; open = null; TI.heim = id; sheet({ album: 'alb', karte: 'map', fuehrer: 'fuehrer', auftrag: 'auftrag' }[id], true); }, 560); }
+function tischWahl(id) { if (TI.wx || TI.wahl) return; if (id !== 'kamera') TI.heb = null; if (id === 'kamera') { if (TI.ziel !== 'kamera') { SFX.tap(); fahrt('kamera'); zettel(ob()); } return; } TI.wahl = id; SFX.auf(id === 'karte' ? 'map' : 'alb'); fahrt(id, .62); setTimeout(() => { if (open !== 'tisch' || TI.wahl !== id) return; const z = TI.zur; $('tisch').hidden = true; tischZu(true); TI.zur = z; open = null; TI.heim = id; sheet({ album: 'alb', karte: 'map', fuehrer: 'fuehrer', auftrag: 'auftrag' }[id], true); }, 560); }

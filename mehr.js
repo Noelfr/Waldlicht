@@ -41,7 +41,7 @@ const bogenP = () => { const a = sunDir.clone().negate(), s = new V3().crossVect
 /* ---------- Musik ---------- */
 const MU = { g: null, s: null, l: 0 };
 async function musik() {
-  const an = state.mus !== false && state.snd && ac && (!playing || TI.an); if (!ac) return; if (!MU.g) { MU.g = ac.createGain(); MU.g.gain.value = 0; MU.g.connect(ac.destination); }
-  const v = an ? .55 * (state.vol ?? 60) / 60 : 0, g = MU.g.gain, n = ac.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(Math.min(1, v), n + (an ? 3.5 : 2.6)); clearTimeout(MU.aus);
+  const spiel = playing && !TI.an, an = state.snd && ac && (spiel ? state.musG : state.mus !== false); if (!ac) return; if (!MU.g) { MU.g = ac.createGain(); MU.g.gain.value = 0; MU.g.connect(ac.destination); }
+  const v = an ? (spiel ? .3 : .55) * (state.vol ?? 60) / 60 : 0, g = MU.g.gain, n = ac.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(Math.min(1, v), n + (an ? 3.5 : 2.6)); clearTimeout(MU.aus);
   if (an && !MU.s && !MU.l) { MU.l = 1; try { const a = await (await fetch('musik.mp3')).arrayBuffer(); let c = ac; try { c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 24000); } catch { } const b = MU.b || await new Promise((r, x) => { const p = c.decodeAudioData(a, r, x); p?.catch?.(x); }); MU.b = b; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 1; s.loopEnd = 81; s.connect(MU.g); s.start(0, 1.5); MU.s = s; } catch { } MU.l = 0; musik(); } else if (!an && MU.s) MU.aus = setTimeout(() => { MU.s?.stop(); MU.s = null; }, 3200);
 }
