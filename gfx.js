@@ -119,7 +119,7 @@ function pbr(p, o) {
       q=instanceMatrix*q;
       #endif
       vWP=(modelMatrix*q).xyz;}`);
-    s.fragmentShader = `varying vec3 vWN,vWP;uniform float uSnow,uNight,uWet,uPom,uT;uniform vec4 uFeu;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+    s.fragmentShader = `varying vec3 vWN,vWP;uniform float uSnow,uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),SN*${o.sn ?? '.93'});PR=mix(PR,.62,SN);
@@ -137,7 +137,8 @@ function pbr(p, o) {
       #include <lights_fragment_maps>
       #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=AOm;reflectedLight.indirectSpecular*=AOm*AOm;')
-      .replace('#include <opaque_fragment>', `if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+=diffuseColor.rgb*vec3(1.,.4,.1)*uFeu.w*1.9/(1.+fd*.24)*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(fl),0.)).xyz)));}
+      .replace('#include <opaque_fragment>', `if(uFlut.w>0.){float d=length(vWP.xz-uFlut.xz);if(d<130.)outgoingLight+=diffuseColor.rgb*vec3(1.,.95,.84)*uFlut.w*(1.-smoothstep(48.,125.,d))*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(vec3((uFlut.x-vWP.x)*.4,24.,(uFlut.z-vWP.z)*.4)),0.)).xyz)));}
+if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+=diffuseColor.rgb*vec3(1.,.4,.1)*uFeu.w*1.9/(1.+fd*.24)*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(fl),0.)).xyz)));}
 #include <opaque_fragment>`)
       .replace('#include <opaque_fragment>', o.a2c ? 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);' : '#include <opaque_fragment>');
   };
@@ -191,13 +192,15 @@ function pipe(w, h, q) {
   p.hdr = t(1); p.a = t(q.half); p.a2 = t(q.half); p.v = t(q.half * .7); p.v2 = t(q.half * .7); p.b = t(.25); p.b2 = t(.25); p.c = t(.0625); p.c2 = t(.0625);
   p.dispose = () => { p.rt.depthTexture.dispose(); for (const k in p) p[k]?.isWebGLRenderTarget && p[k].dispose(); }; return p;
 }
-const _l3 = new THREE.Vector3();
+const _l3 = new THREE.Vector3(), SAM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, uniforms: { t: { value: null }, k: { value: 1 }, d: { value: new THREE.Vector2() }, b: { value: new THREE.Vector4() } }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform float k;uniform vec2 d;uniform vec4 b;void main(){vec3 c=vec3(0.);vec2 e=d;if(b.z>0.)e*=smoothstep(.85,1.25,length((v-b.xy)/b.zw));for(int i=0;i<6;i++)c+=min(texture2D(t,v+e*((float(i)+.5)/6.-.5)).rgb,vec3(60.));gl_FragColor=vec4(c/6.*k,1.);}' }), KOP = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: SAM.uniforms, vertexShader: VSQ, fragmentShader: SAM.fragmentShader });
 function runPasses(r, p, c, L) {
   const u = PU, b = (s, t, d, k) => { PS.blur.uniforms.tI.value = s.texture; PS.blur.uniforms.uD.value.set(k ? 0 : 1 / s.width, k ? 1 / s.height : 0); fs(r, PS.blur, d); };
   u.tC.value = p.rt.texture; u.tD.value = p.rt.depthTexture; u.uIP.value.copy(c.projectionMatrix).invert(); u.uIV.value.copy(c.matrixWorld); u.uPM.value.copy(c.projectionMatrix);
   const a = PS.ao.uniforms; a.uL.value.copy(L).transformDirection(c.matrixWorldInverse); a.uN2.value = p.q.ao; a.uAs.value = p.w / p.h; fs(r, PS.ao, p.a); b(p.a, 0, p.a2, 0); b(p.a2, 0, p.a, 1);
   const v = PS.vol.uniforms; v.uSh.value = sun.shadow.map?.texture || null; v.uHasN.value = sun.shadow.map ? 1 : 0; v.uShN.value.copy(sun.shadow.matrix); v.uL.value.copy(L); v.uSC.value.copy(sun.color).multiplyScalar(sun.intensity * .12); v.uAm.value.copy(scene.fog.color).multiplyScalar(.75); v.uFo.value = Math.pow(wx.fog, 1.7); v.uSt.value = p.q.vol; fs(r, PS.vol, p.v); b(p.v, 0, p.v2, 0); b(p.v2, 0, p.v, 1);
-  PS.comp.uniforms.tA.value = p.a.texture; PS.comp.uniforms.tV.value = p.v.texture; fs(r, PS.comp, p.hdr);
+  PS.comp.uniforms.tA.value = p.a.texture; PS.comp.uniforms.tV.value = p.v.texture; fs(r, PS.comp, p.hdr); bluehen(r, p);
+}
+function bluehen(r, p) {
   const d = PS.down.uniforms, g = PS.gau.uniforms, dn = (s, t, th) => { d.tI.value = s.texture; d.uTh.value = th; d.uD.value.set(1 / s.width, 1 / s.height); fs(r, PS.down, t); }, ga = (s, t) => { g.tI.value = s.texture; g.uD.value.set(1.4 / s.width, 0); fs(r, PS.gau, t); g.tI.value = t.texture; g.uD.value.set(0, 1.4 / s.height); fs(r, PS.gau, s); };
   dn(p.hdr, p.b, 1.05); ga(p.b, p.b2); dn(p.b, p.c, 0); ga(p.c, p.c2);
 }
