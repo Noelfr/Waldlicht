@@ -1,0 +1,70 @@
+// Sichtfeld-Culling: gezeichnet wird nur, was vor der Kamera liegt und nicht von Hügeln verdeckt ist
+const CU = { cells: new Map(), obj: [], rocks: [], tiles: [], key: null, x: 0, y: 0, z: 0, zoom: 1, q: new THREE.Quaternion(), fr: new THREE.Frustum(), cam: new THREE.PerspectiveCamera(), stat: {} };
+const CSZ = 45, tinyRT = new THREE.WebGLRenderTarget(1, 1), nowhere = new THREE.PerspectiveCamera(1, 1, .1, .2); nowhere.position.set(0, -9000, 0); nowhere.lookAt(0, -9999, 1); nowhere.updateMatrixWorld();
+const CS = new THREE.Sphere(new V3(), 1);
+function pool(g, m, n, dm) { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.setColorAt(0, new THREE.Color(1, 1, 1)); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); if (dm) o.customDepthMaterial = dm; scene.add(o); return o; }
+const put = (o, i, t) => { o.instanceMatrix.array.set(t.m.elements, i * 16); if (t.c) { const c = o.instanceColor.array, k = i * 3; c[k] = t.c.r; c[k + 1] = t.c.g; c[k + 2] = t.c.b; } };
+const done = (o, n) => { o.count = n; o.instanceMatrix.updateRange.count = n * 16; o.instanceColor.updateRange.count = n * 3; o.instanceMatrix.needsUpdate = o.instanceColor.needsUpdate = true; };
+function treePools() {
+  const n = {}; for (const t of TREES) n[t.k] = (n[t.k] || 0) + 1;
+  for (const k in types) {
+    const T = types[k], c = n[k] || 1, half = new THREE.BufferGeometry(); for (const a in T.lo.attributes) half.setAttribute(a, T.lo.attributes[a]); half.setDrawRange(0, Math.floor(T.lo.attributes.position.count * .5 / 6) * 6);
+    T.lom = pool(T.lo, T.loM, c); T.far = pool(half, T.loM, c); T.lom.renderOrder = 1; T.far.renderOrder = 4; T.shH = pool(T.hiG, T.hiM, 320, T.dm); T.shL = pool(T.lo, T.loM, 320, T.dm); T.shH.castShadow = T.shL.castShadow = true;
+    T.all = pool(merge([k === 'fichte' ? part(new THREE.ConeGeometry(2.1, 10, 6, 1, true), 0, [0, 6.6, 0]) : part(new THREE.IcosahedronGeometry(1, 0), 0, k === 'buche' ? [0, 6.2, 0] : k === 'birke' ? [0, 6.8, 0] : [0, .5, 0], [0, 0, 0], k === 'buche' ? [3, 2.8, 3] : k === 'birke' ? [1.6, 3, 1.6] : [.7, .5, .7])]), matStd, c); T.i = 0;
+  }
+  for (const t of TREES) {
+    put(types[t.k].all, types[t.k].i++, t); const i = Math.floor((t.x + 750) / CSZ), j = Math.floor((t.z + 750) / CSZ), k = i * 100 + j; let C = CU.cells.get(k); if (!C) { const x = (i + .5) * CSZ - 750, z = (j + .5) * CSZ - 750; let a = 1e9, b = -1e9; for (const u of [-.5, 0, .5]) for (const v of [-.5, 0, .5]) { const h = hAt(x + u * CSZ, z + v * CSZ); a = Math.min(a, h); b = Math.max(b, h); } CU.cells.set(k, C = { x, z, top: b + 16, y: (a + b) / 2 + 7, r: 34 + (b - a) / 2 + 8, L: [] }); } C.L.push(t); t.y = hAt(t.x, t.z);
+  }
+  for (const k in types) { done(types[k].all, types[k].i); types[k].all.visible = false; }
+}
+// Feste Objekte einsammeln, alles andere steuert sich selbst
+function cullInit() {
+  const skip = new Set([CU.ground, CU.groundAll, water.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'lom', 'far', 'shH', 'shL', 'all']) skip.add(types[k][q]);
+  const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
+}
+function hidden(px, py, pz, C, d) { const n = Math.min(16, Math.ceil(d / 22)); for (let i = 2; i < n; i++) { const f = i / n; if (d * (1 - f) < 32) break; if (hAt(px + (C.x - px) * f, pz + (C.z - pz) * f) > py + (C.top - py) * f + 2) return true; } return false; }
+function cull(c, zoom, force) {
+  const p = c.position, moved = Math.hypot(p.x - CU.x, p.y - CU.y, p.z - CU.z), turned = CU.q.angleTo(c.quaternion); CU.changed = false;
+  if (!force && moved < 1.4 && turned < .055 / Math.min(zoom, 3) && Math.abs(zoom / CU.zoom - 1) < .03 && CU.key === c.fov.toFixed(1) + c.aspect.toFixed(2)) return;
+  CU.x = p.x; CU.y = p.y; CU.z = p.z; CU.q.copy(c.quaternion); CU.zoom = zoom; CU.key = c.fov.toFixed(1) + c.aspect.toFixed(2); CU.changed = true;
+  // etwas größeres Sichtfeld als Reserve, damit beim Drehen nichts aufploppt
+  const w = CU.cam, m = Math.min(7, 5 + 2 / zoom), hf = Math.atan(Math.tan(c.fov * PI / 360) * c.aspect) * 180 / PI; w.fov = Math.min(150, c.fov + m * 2); w.aspect = Math.tan(Math.min(80, hf + m) * PI / 180) / Math.tan(w.fov * PI / 360); w.near = .1; w.far = 2700; w.quaternion.copy(c.quaternion); w.position.copy(p).add(_a.set(0, 0, 2.6).applyQuaternion(c.quaternion)); w.updateProjectionMatrix(); w.updateMatrixWorld(); w.matrixWorldInverse.copy(w.matrixWorld).invert(); CU.fr.setFromProjectionMatrix(_m.multiplyMatrices(w.projectionMatrix, w.matrixWorldInverse));
+  const F = CU.fr, R = QU[tier].lod, n = {}; for (const k in types) n[k] = [0, 0, 0]; let seen = 0, occ = 0; const vis = [];
+  for (const C of CU.cells.values()) {
+    CS.center.set(C.x, C.y, C.z); CS.radius = C.r; if (!F.intersectsSphere(CS)) continue; const cd = Math.hypot(C.x - p.x, C.z - p.z); if (cd > 110 && !pl.up && hidden(p.x, p.y, p.z, C, cd)) { occ += C.L.length; continue; } C.d = cd; vis.push(C);
+  }
+  vis.sort((a, b) => a.d - b.d); // von nah nach fern: Verdecktes wird gar nicht erst berechnet
+  for (const C of vis) {
+    for (const t of C.L) {
+      const small = t.k === 'busch' || t.k === 'farn', d = Math.hypot(t.x - p.x, t.z - p.z), e = d / Math.max(1, zoom); if (t.k === 'farn' && e > 95 || t.k === 'busch' && e > 260) continue; CS.center.set(t.x, t.y + (small ? .6 : 6.5), t.z); CS.radius = small ? 1.8 : 9; if (!F.intersectsSphere(CS)) continue; seen++;
+      const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 34 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 190) put(T.lom, q[1]++, t); else put(T.far, q[2]++, t);
+    }
+  }
+  for (const k in types) { done(types[k].hi, n[k][0]); done(types[k].lom, n[k][1]); done(types[k].far, n[k][2]); }
+  for (const r of CU.rocks) { let i = 0; for (const t of r.L) { CS.center.set(t.x, t.y, t.z); CS.radius = t.s * 1.6; const d = Math.hypot(t.x - p.x, t.z - p.z) / Math.max(1, zoom); if (d < 60 + t.s * 260 && F.intersectsSphere(CS)) put(r.o, i++, t); } r.o.count = i; r.o.instanceMatrix.updateRange.count = i * 16; r.o.instanceMatrix.needsUpdate = true; }
+  { const T = [], g = CU.ground.geometry, A = g.index.array; let k = 0; for (const t of CU.tiles) { CS.center.set(t.x, t.y, t.z); CS.radius = t.r; if (!F.intersectsSphere(CS)) continue; t.d = Math.hypot(t.x - p.x, t.z - p.z); if (t.d > 110 && !pl.up && hidden(p.x, p.y, p.z, t, t.d)) continue; T.push(t); } T.sort((a, b) => a.d - b.d); for (const t of T) { A.set(t.I, k); k += t.I.length; } g.setDrawRange(0, k); g.index.updateRange.count = k; g.index.needsUpdate = true; CU.nt = T.length; }
+  for (const o of CU.obj) o.v = F.intersectsSphere(o.s) && (o.s.radius > 4 || o.s.center.distanceTo(p) / Math.max(1, zoom) < 90 + o.s.radius * 90);
+  turf(grass, p, F, 34, true); for (const f of flowers.children) turf(f, p, F, 55, false);
+  water.v = F.intersectsSphere(water.s); CU.stat = { trees: seen, all: TREES.length, occ, grass: grass.geometry.instanceCount };
+}
+// Gras und Blumen: nur Büschel im Sichtfeld an die Grafikkarte schicken
+function turf(o, p, F, R, thin) {
+  const g = o.geometry, M = o.userData.M, a = g.attributes.aO, A = a.array, N0 = Math.min(M.length / 4, o.userData.n || 1e9), D = 2 * R, RI = turf.r = turf.r || [[], [], [], []]; let n = 0; for (const q of RI) q.length = 0;
+  for (let i = 0; i < N0; i++) { const k = i * 4, wx0 = ((M[k] * D - p.x + R) % D + D) % D - R, wz = ((M[k + 1] * D - p.z + R) % D + D) % D - R, d = wx0 * wx0 + wz * wz; if (d > R * R || thin && d > 460 && i & 1) continue; const x = wx0 + p.x, z = wz + p.z; CS.center.set(x, hAt(x, z) + .2, z); CS.radius = .75; if (F.intersectsSphere(CS)) RI[d < 30 ? 0 : d < 140 ? 1 : d < 460 ? 2 : 3].push(k); }
+  for (let q = 0; q < 4; q++) for (const k of RI[q]) { const j = n++ * 4; A[j] = M[k]; A[j + 1] = M[k + 1]; A[j + 2] = M[k + 2] * (thin && q > 2 ? 1.12 : 1); A[j + 3] = M[k + 3]; }
+  g.instanceCount = n; a.updateRange.count = n * 4; a.needsUpdate = true; o.userData.v = n > 0;
+}
+// Sichtbarkeit je Durchgang: main = Sichtfeld, shadow = Schattenwerfer rundherum, far = ganze Welt grob
+function setVis(mode) {
+  const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A || (M ? o.v : o.cast && o.s.center.distanceTo(p) < 62 + o.s.radius);
+  CU.ground.visible = M; CU.groundAll.visible = A;
+  for (const k in types) { const T = types[k]; T.hi.visible = M && T.hi.count > 0; T.lom.visible = M && T.lom.count > 0; T.far.visible = M && T.far.count > 0; T.shH.visible = S && T.shH.count > 0; T.shL.visible = S && T.shL.count > 0; T.all.visible = A; }
+  for (const r of CU.rocks) r.o.visible = !A && r.o.count > 0; grass.visible = M && grass.userData.v; flowers.visible = M; water.o.visible = M && water.v; sky.o.visible = M; for (const q of sky.parts) q.visible = M && q.userData.on; glow.visible = M && glow.userData.on; balloon.visible = M; birds.visible = M && birds.userData.on; flies.visible = M && flies.userData.on; body.g.visible = !A;
+  for (const a of ANI) a.g.visible = !A && (S ? a.dd < 60 : a.on && near3(a.g.position, 1.6)); for (const c of CARS) c.g.visible = !A && (S ? c.g.position.distanceTo(p) < 60 : near3(c.g.position, 3)); for (const d of DUCKS) d.o.visible = M && d.on && near3(d.o.position, .7);
+}
+const near3 = (q, r) => { CS.center.copy(q); CS.radius = r; return CU.fr.intersectsSphere(CS); };
+// Eigener Schattendurchgang: Bäume hinter dir werfen weiter Schatten, werden aber nicht gezeichnet
+function shadowPass(r) {
+  const p = cam.position; if (CU.changed || !CU.sh) { CU.sh = 1; const hq = tier === 'hoch', n = {}; for (const k in types) n[k] = [0, 0]; const ci = Math.floor((p.x + 750) / CSZ), cj = Math.floor((p.z + 750) / CSZ); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const t of CU.cells.get((ci + a) * 100 + cj + b)?.L || []) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 66 || t.k === 'farn' && d > 20) continue; const q = n[t.k], T = types[t.k]; if (d < (hq ? 24 : 12)) { if (q[0] < 320) put(T.shH, q[0]++, t); } else if (q[1] < 320) put(T.shL, q[1]++, t); } for (const k in types) { done(types[k].shH, n[k][0]); done(types[k].shL, n[k][1]); } }
+  setVis('shadow'); r.shadowMap.needsUpdate = true; r.setRenderTarget(tinyRT); r.render(scene, nowhere); r.setRenderTarget(null); r.shadowMap.needsUpdate = false; setVis('main');
+}

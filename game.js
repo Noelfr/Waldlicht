@@ -1,0 +1,240 @@
+// Spieler, Kamera, Album, Oberfläche
+const $ = i => document.getElementById(i), pad = $('pad'), touch = matchMedia('(pointer:coarse)').matches;
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('waldlicht.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('waldlicht.' + k, JSON.stringify(v)); } catch { } } };
+const state = { t: 16, w: { fog: .1, cloud: .25, rain: 0, snow: 0, wind: .3 }, frz: false, mb: true, q: 'auto', spd: 100, vol: 60, snd: true, x: 4, z: 7, yaw: .95, pitch: -.02, got: [], n: 0, ...LS.get('s', {}) };
+if (!QU[state.q]) state.q = 'auto'; delete state.wx;
+const pl = { x: state.x, z: state.z, y: 0, vy: 0, v: 0, yaw: state.yaw, pitch: state.pitch, duck: false, eye: 1.68, ground: true, bob: 0, up: false };
+const ph = { on: false, f: 35, N: 0, ev: 0, film: 0, asp: 0, fx: .5, fy: .5, tab: 'zoom' };
+const ASP = [['3:2', 3 / 2], ['2:3', 2 / 3], ['1:1', 1], ['16:9', 16 / 9], ['9:16', 9 / 16]], NS = [0, 8, 5.6, 4, 2.8, 2, 1.4];
+const FILM = [ // Name, Sättigung, Kontrast, Schatten, Lichter, Anheben
+  ['Natur', .96, 1.0, [0, 0, 0], [1, 1, 1], 0], ['Goldwarm', 1.08, 1.06, [.012, 0, -.008], [1.07, 1.0, .87], .01], ['Kühl', .92, 1.08, [-.01, .004, .02], [.93, 1, 1.08], 0], ['Kräftig', 1.42, 1.16, [0, 0, 0], [1.02, 1, .99], 0],
+  ['Verblasst', .72, .86, [.018, .012, .03], [1.03, 1, .93], .06], ['Dia 70er', .95, 1.02, [.035, .0, -.012], [1.05, .99, .8], .035], ['Schwarzweiß', 0, 1.2, [0, 0, 0], [1, 1, 1], 0], ['Sepia', 0, 1.02, [.022, .006, -.012], [1.07, .97, .79], .02]];
+
+/* ---------- Renderer mit Nachbearbeitung ---------- */
+const cv = $('c'), rn = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
+rn.shadowMap.enabled = true; rn.shadowMap.type = THREE.PCFSoftShadowMap; rn.shadowMap.autoUpdate = false; rn.info.autoReset = true;
+const cam = new THREE.PerspectiveCamera(68, 1, .12, 2600), pcam = new THREE.PerspectiveCamera(50, 1, .12, 2600); cam.rotation.order = pcam.rotation.order = 'YXZ';
+const post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tD: { value: null }, uA: { value: 1 }, uK: { value: 0 }, uF: { value: new THREE.Vector2(.5, .5) }, uE: { value: 1 }, uSat: { value: 1 }, uCon: { value: 1 }, uSh: { value: new V3() }, uHi: { value: new V3(1, 1, 1) }, uLift: { value: 0 }, uVig: { value: .2 }, uG: { value: 0 }, uTap: { value: 36 }, uT: U.uT, tB: { value: null }, tB2: { value: null }, uMB: { value: 0 }, uIVP: { value: new THREE.Matrix4() }, uPVP: { value: new THREE.Matrix4() } },
+  vertexShader: `varying vec2 v;varying float fd;uniform sampler2D tD;uniform vec2 uF;float L(vec2 p){float z=texture2D(tD,p).r*2.-1.;return 2.*.12*2600./(2600.12-z*2599.88);}
+  void main(){v=uv;fd=min(L(uF),min(L(uF+vec2(.012,0.)),min(L(uF-vec2(.012,0.)),min(L(uF+vec2(0.,.012)),L(uF-vec2(0.,.012))))));gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader: `varying vec2 v;varying float fd;uniform sampler2D tC,tD,tB,tB2;uniform mat4 uIVP,uPVP;uniform float uMB,uA,uK,uE,uSat,uCon,uLift,uVig,uG,uT;uniform int uTap;uniform vec3 uSh,uHi;
+  float L(vec2 p){float z=texture2D(tD,p).r*2.-1.;return 2.*.12*2600./(2600.12-z*2599.88);}
+  float coc(float d){return clamp(uK*(d-fd)/(d*max(fd-.05,.2)),-.034,.034);}
+  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+  void main(){vec3 c=min(texture2D(tC,v).rgb,vec3(30.));
+  if(uK>0.){float d0=L(v),c0=abs(coc(d0));vec3 s=c;float w=1.;float r=.034;
+   for(int i=1;i<200;i++){if(i>=uTap)break;float f=sqrt(float(i)/float(uTap))*r,a=float(i)*2.39996;vec2 o=vec2(cos(a)/uA,sin(a))*f,p=v+o;float d=L(p),k=abs(coc(d));if(d>d0)k=min(k,c0*1.6);float m=smoothstep(f*.85-.0012,f*1.05+.0006,k);vec3 q=min(texture2D(tC,p).rgb,vec3(9.));s+=q*m;w+=m;}
+   c=mix(c,s/w,smoothstep(.0006,.002,max(c0,(w-1.)/float(uTap)*.05)));}
+  else if(uMB>0.){float z=texture2D(tD,v).r,l=L(v);if(l>.9){vec4 w=uIVP*vec4(vec3(v,z)*2.-1.,1.);w/=w.w;vec4 o=uPVP*w;vec2 d=clamp((v-(o.xy/o.w*.5+.5))*uMB,vec2(-.035),vec2(.035));if(length(d)>.0008){float n=1.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);for(int i=1;i<9;i++){vec2 p=v-d*((float(i)+j-.5)/8.-.5);if(L(p)<.9)continue;c+=min(texture2D(tC,p).rgb,vec3(20.));n+=1.;}c/=n;}}}
+  c+=texture2D(tB,v).rgb*.07+texture2D(tB2,v).rgb*.09;
+  c*=uE;vec2 q=(v-.5)*vec2(min(uA,1.6),1.);c*=1.-uVig*smoothstep(.25,.95,length(q)*1.25);
+  c=aces(c*.82);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
+  float g=dot(c,vec3(.27,.63,.1));c=mix(vec3(g),c,uSat);c=(c-.5)*uCon+.5;c=c*uHi+uSh*(1.-g);c=mix(c,vec3(.5),uLift*2.*(1.-g));
+  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453)-.5;c+=n*(.008+uG);gl_FragColor=vec4(c,1.);}` });
+const pScene = new THREE.Scene(), pCam = new THREE.Camera(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; pScene.add(m); }
+let LODt = 0, main = null, VW = 1, VH = 1, tier = state.q === 'auto' ? (touch ? 'mittel' : 'hoch') : state.q; const fr = { x: 0, y: 0, w: 1, h: 1 }; G.sc = 1; G.pr = 1;
+function resize() { VW = innerWidth; VH = innerHeight; layout(); build(); }
+function build() {
+  const Q = QU[tier], on = ph.on, w = on ? fr.w : VW, h = on ? fr.h : VH; let pr = Math.min(devicePixelRatio || 1, Q.pr) * G.sc; if (on) pr = Math.min(devicePixelRatio || 1, 2.5, pr * Math.sqrt(Math.min(3, VW * VH / (w * h)))); G.pr = pr; G.vh = h;
+  rn.setPixelRatio(pr); rn.setSize(w, h, false); Object.assign(cv.style, on ? { left: fr.x + 'px', top: fr.y + 'px', width: w + 'px', height: h + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
+  main?.dispose(); main = pipe(Math.round(w * pr), Math.round(h * pr), Q); pvpOk = false; G.refl = true;
+  if (sun.shadow.mapSize.x !== Q.sh) { sun.shadow.mapSize.set(Q.sh, Q.sh); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (water.rt.width !== Q.ref) water.rt.setSize(Q.ref, Q.ref); U.uPom.value = Q.pom; grass.userData.n = Math.round(36000 * Q.grass); LODt = 0;
+}
+const wide = () => VW > VH && VH <= 560;
+function layout() {
+  if (!ph.on) return; if (!ph.own) { ph.asp = VW > VH ? 0 : 1; $('asp').textContent = ASP[ph.asp][0]; } const a = ASP[ph.asp][1], cs = getComputedStyle(document.documentElement), L = wide(); let x0, x1, y0, y1;
+  if (L) { const m = Math.max($('vtop').getBoundingClientRect().right, VW - $('tabs').getBoundingClientRect().left) + 4; x0 = m; x1 = VW - m; y0 = Math.max(8, $('vtop').getBoundingClientRect().top); y1 = VH - 8; } else { x0 = 0; x1 = VW; y0 = $('vtop').getBoundingClientRect().bottom + 8; y1 = $('pan').getBoundingClientRect().top; }
+  let w = x1 - x0, h = y1 - y0; w / h > a ? w = h * a : h = w / a; w = Math.round(w); h = Math.round(h); Object.assign(fr, { w, h, x: Math.round((x0 + x1 - w) / 2), y: Math.round((y0 + y1 - h) / 2) }); Object.assign($('fr').style, { left: fr.x + 'px', top: fr.y + 'px', width: w + 'px', height: h + 'px' });
+  $('af').style.left = ph.fx * 100 + '%'; $('af').style.top = ph.fy * 100 + '%';
+}
+const frameFov = () => { const a = ASP[ph.asp][1], h = a >= 1 ? 36 / a : 36; return 2 * Math.atan(h / 2 / ph.f); };
+const kOf = () => ph.N ? (ph.f / 1000) ** 2 / ph.N / .024 * (ph.f < 60 ? 2.6 : 1.5) * .5 * (1 / 1) : 0;
+function camSet() {
+  const bob = Math.sin(pl.bob * 2) * .02 * Math.min(1, pl.v / 1.6) * (ph.on ? .35 : 1); cam.position.set(pl.x, pl.y + pl.eye + bob, pl.z); cam.rotation.set(pl.pitch, pl.yaw, 0); cam.clearViewOffset();
+  if (ph.on) { cam.fov = frameFov() * 180 / PI; cam.aspect = fr.w / fr.h; } else { cam.fov = VW > VH ? 62 : 74; cam.aspect = VW / VH; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+}
+function look(film) { const F = FILM[film], u = post.uniforms; u.uSat.value = F[1]; u.uCon.value = F[2]; u.uSh.value.set(...F[3]); u.uHi.value.set(...F[4]); u.uLift.value = F[5]; }
+const autoE = () => lerp(2.5, 1.05, sstep(-.2, .15, sunDir.y));
+const pvp = new THREE.Matrix4(); let pvpOk = false;
+function draw(c, p, aspect, photo) {
+  const u = post.uniforms, k = photo || ph.on; if (photo || G.refl) { reflect(rn, c); G.refl = false; } body.ghost(true); rn.setRenderTarget(p.rt); rn.render(scene, c); runPasses(rn, p, c, sky.L); rn.setRenderTarget(null);
+  u.tC.value = p.hdr.texture; u.tD.value = p.rt.depthTexture; u.tB.value = p.b.texture; u.tB2.value = p.c.texture; u.uA.value = aspect; u.uE.value = autoE() * (k ? 2 ** ph.ev : 1); u.uVig.value = photo ? .18 : ph.on ? 0 : .22; u.uG.value = k && ph.film > 3 ? .035 : 0; u.uTap.value = photo ? 150 : p.q.tap;
+  _m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); if (!photo) { u.uMB.value = state.mb && !ph.on && pvpOk && playing ? clamp(.016 / Math.max(rawDt, .008), .3, 1) * .7 : 0; u.uIVP.value.copy(_m).invert(); u.uPVP.value.copy(pvp); pvp.copy(_m); pvpOk = true; } else u.uMB.value = 0;
+  u.uK.value = k ? kOf() : 0; u.uF.value.set(k ? ph.fx : .5, k ? 1 - ph.fy : .5); look(k ? ph.film : 0); rn.render(pScene, pCam);
+}
+let rawDt = .016;
+// Kamera-Display: eigenes Bild durch das Objektiv
+const lens = new THREE.PerspectiveCamera(40, 1.56, .05, 2600), lensRT = new THREE.WebGLRenderTarget(288, 184, { type: THREE.HalfFloatType });
+function lensDraw() {
+  body.g.updateMatrixWorld(true); lens.position.set(-.008, 0, -.1).applyMatrix4(body.v.matrixWorld); body.v.getWorldQuaternion(lens.quaternion); lens.fov = 2 * Math.atan(12 / ph.f) * 180 / PI; lens.updateProjectionMatrix(); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert();
+  const sn = rn.shadowMap.needsUpdate; rn.shadowMap.needsUpdate = false; body.hide(); const sm = U.uPom.value; U.uPom.value = 0; flowers.visible = false; rn.setRenderTarget(lensRT); rn.render(scene, lens); rn.setRenderTarget(null); U.uPom.value = sm; flowers.visible = true; body.ghost(true); rn.shadowMap.needsUpdate = sn;
+}
+
+/* ---------- Bewegung ---------- */
+const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, lk = { id: null }; let open = null, playing = false;
+function platY(x, z) { for (const p of plats) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.c - dz * p.s) < p.hw && Math.abs(dx * p.s + dz * p.c) < p.hd) return p.y; } return -99; }
+const floorY = (x, z) => Math.max(hAt(x, z) + (roadD(x, z) < 4 ? .2 : 0), platY(x, z));
+function move(dt) {
+  let mx = stick.dx, my = stick.dy; if (keys.KeyA || keys.ArrowLeft) mx = -1; if (keys.KeyD || keys.ArrowRight) mx = 1; if (keys.KeyW || keys.ArrowUp) my = -1; if (keys.KeyS || keys.ArrowDown) my = 1;
+  let m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; m = 1; } if (open || !playing) m = mx = my = 0;
+  const key = !stick.id && m, run = (pl.run || keys.ShiftLeft || keys.ShiftRight) && !pl.duck && !ph.on, sp = m * (pl.duck ? .8 : ph.on ? .9 : run ? 3.9 : 1.75) * state.spd / 100; pl.v = lerp(pl.v, sp, 1 - Math.exp(-dt * 6)); if (m > .05) { pl.mx = mx / m; pl.my = my / m; }
+  if (pl.v > .03) {
+    const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), X = pl.mx || 0, Y = pl.my || 0, dx = (X * c + Y * s) * pl.v * dt, dz = (-X * s + Y * c) * pl.v * dt;
+    if (pl.up) { pl.x = clamp(pl.x + dx, TOWER.x - 2.05, TOWER.x + 2.05); pl.z = clamp(pl.z + dz, TOWER.z - 2.05, TOWER.z + 2.05); }
+    else {
+      const can = (x, z) => { const h = floorY(x, z); return h > -.55 && h - pl.y < 1.15 && Math.hypot(x, z) < 592 && (h - pl.y) < .25 + Math.hypot(x - pl.x, z - pl.z) * 2.2 + (platY(x, z) > -9 ? 1 : 0); };
+      if (can(pl.x + dx, pl.z)) pl.x += dx; if (can(pl.x, pl.z + dz)) pl.z += dz; push();
+    }
+    if (pl.ground) { const b = Math.floor(pl.bob / PI); pl.bob += pl.v * dt * (pl.v > 2.6 ? 2.6 : 3.9); if (Math.floor(pl.bob / PI) !== b) step(); }
+  }
+  const g = pl.up ? TOWER.y : floorY(pl.x, pl.z); pl.vy -= 16 * dt; pl.y += pl.vy * dt; pl.ground = false; if (pl.y <= g) { pl.y = pl.y < g - .02 ? Math.min(g, pl.y + Math.max((g - pl.y) * Math.min(1, dt * 18), 0)) : g; if (pl.y < g - .5) pl.y = g - .5; pl.vy = 0; pl.ground = true; } else if (pl.vy < 0 && pl.y - g < .3) { pl.y = lerp(pl.y, g, Math.min(1, dt * 18)); pl.ground = true; if (pl.y - g < .02) pl.vy = 0; else pl.vy = Math.max(pl.vy, -1); }
+  pl.eye = lerp(pl.eye, pl.duck ? .9 : 1.68, 1 - Math.exp(-dt * 9));
+}
+function push() {
+  const R = .35, i = Math.floor(pl.x / 8), j = Math.floor(pl.z / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const c of hashC.get((i + a + 200) * 1000 + j + b + 200) || []) { const dx = pl.x - c[0], dz = pl.z - c[1], d = Math.hypot(dx, dz), m = c[2] + R; if (d < m && d > .001 && !(c[3] === 0 && pl.y > hAt(c[0], c[1]) + .8)) { pl.x = c[0] + dx / d * m; pl.z = c[1] + dz / d * m; } }
+  for (const q of rects) { const dx = pl.x - q.x, dz = pl.z - q.z, u = dx * q.c - dz * q.s, v = dx * q.s + dz * q.c, a = q.hw + R - Math.abs(u), b = q.hd + R - Math.abs(v); if (a > 0 && b > 0) { let U2 = u, V2 = v; a < b ? U2 = Math.sign(u) * (q.hw + R) : V2 = Math.sign(v) * (q.hd + R); pl.x = q.x + U2 * q.c + V2 * q.s; pl.z = q.z - U2 * q.s + V2 * q.c; } }
+}
+const runT = () => { pl.run = !pl.run; const b = $('bRun'); b.setAttribute('aria-pressed', pl.run); b.style.background = pl.run ? 'var(--w)' : ''; b.style.color = pl.run ? 'var(--k)' : ''; };
+const jump = () => { if (pl.ground && !pl.up) { SFX.sprung(); pl.vy = 4.3; pl.y += .31; pl.ground = false; } };
+const duck = () => { SFX.hocke(); pl.duck = !pl.duck; for (const b of [$('bDuck'), $('vduck')]) { b.setAttribute('aria-pressed', pl.duck); b.style.background = pl.duck ? 'var(--w)' : ''; b.style.color = pl.duck ? 'var(--k)' : ''; } };
+pad.addEventListener('pointerdown', e => {
+  if (!playing || open) return; try { pad.setPointerCapture(e.pointerId); } catch { } audio();
+  if (e.pointerType !== 'mouse' && e.clientX < VW * .42 && stick.id === null && (!ph.on || e.clientY > fr.y + fr.h * .3)) { stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = ''; }
+  else if (lk.id === null) { lk.id = e.pointerId; lk.x = e.clientX; lk.y = e.clientY; }
+  if (e.pointerId === stick.id || e.pointerId === lk.id) { const o = e.pointerId === stick.id ? stick : lk; o.t0 = performance.now(); o.sx = e.clientX; o.sy = e.clientY; }
+});
+pad.addEventListener('pointermove', e => {
+  if (e.pointerId === stick.id) { let dx = (e.clientX - stick.x) / 52, dy = (e.clientY - stick.y) / 52, m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } if (m < .12) dx = dy = 0; stick.dx = dx; stick.dy = dy; $('stick').firstChild.style.transform = `translate(${dx * 44}px,${dy * 44}px)`; if (m > .5) $('hint').hidden = true; }
+  else if (e.pointerId === lk.id) { const k = ph.on ? cam.fov * PI / 180 / fr.h * 1.15 : .0052; pl.yaw -= (e.clientX - lk.x) * k; pl.pitch = clamp(pl.pitch - (e.clientY - lk.y) * k, -1.5, 1.5); lk.x = e.clientX; lk.y = e.clientY; }
+});
+const up = e => {
+  const o = e.pointerId === stick.id ? stick : e.pointerId === lk.id ? lk : null; if (!o) return;
+  if (ph.on && performance.now() - o.t0 < 280 && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) < 9) { const x = (e.clientX - fr.x) / fr.w, y = (e.clientY - fr.y) / fr.h; if (x > 0 && x < 1 && y > 0 && y < 1) { ph.fx = clamp(x, .03, .97); ph.fy = clamp(y, .03, .97); layout(); SFX.fokus(); if (!ph.N) { ph.tab === 'blende' || toast('Schärfepunkt gesetzt. Öffne die Blende für Unschärfe.'); } } }
+  o.id = null; if (o === stick) { stick.dx = stick.dy = 0; $('stick').hidden = true; }
+};
+pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+pad.addEventListener('wheel', e => { if (ph.on) { ph.f = clamp(ph.f * Math.exp(-e.deltaY * .0012), 18, 300); ph.tab = 'zoom'; tabs(); } }, { passive: true });
+document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('contextmenu', e => { if (e.target.id !== 'big') e.preventDefault(); });
+addEventListener('keydown', e => { if (e.repeat && e.code !== 'Space') { keys[e.code] = 1; return; } if (e.metaKey || e.ctrlKey) return; keys[e.code] = 1; if (e.code === 'Escape') { if (open) return closeSheet(); if (ph.on) return photo(false); } if (!playing || open || /INPUT/.test(document.activeElement.tagName) && /Arrow/.test(e.code)) return; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') ph.on ? shoot() : jump(); if (e.code === 'KeyC') duck(); if (e.code === 'KeyE' || e.code === 'KeyF') photo(!ph.on); if (e.code === 'KeyR' && !$('use').hidden) $('use').click(); if (e.code === 'KeyM') sheet('map'); });
+addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+
+/* ---------- Motive ---------- */
+const P3 = (x, y, z) => new V3(x, y, z), aniP = id => () => ANI.filter(a => a.id === id && a.on).map(a => a.g.position.clone().add(P3(0, a.S.h * a.sc * 1.2, 0)));
+const MOT = [
+  ['reh', 'Reh', aniP('reh'), 1.4, .07], ['fuchs', 'Fuchs', aniP('fuchs'), .6, .05], ['hase', 'Hase', aniP('hase'), .45, .045], ['schaf', 'Schafe', aniP('schaf'), 1.1, .07], ['ente', 'Ente', () => DUCKS.filter(d => d.on).map(d => d.o.position), .5, .035], ['falter', 'Schmetterling', () => flies.userData.on ? flies.pos : [], .13, .025], ['vogel', 'Vogelschwarm', () => birds.userData.on ? [birds.p0, birds.p1] : [], 9, .05],
+  ['auto', 'Auto in Fahrt', () => CARS.map(c => c.g.position.clone().add(P3(0, 1, 0))), 2, .06], ['ballon', 'Heißluftballon', () => [balloon.position.clone().add(P3(0, 9, 0))], 22, .07], ['muehle', 'Windmühle', () => [P3(152, hAt(152, 120) + 9, 120)], 16, .16], ['kirche', 'Kirche', () => [P3(110, hAt(118, -14) + 13, -21)], 22, .16], ['turm', 'Aussichtsturm', () => pl.up ? [] : [P3(TOWER.x, TOWER.y + 1, TOWER.z)], 18, .13], ['kreis', 'Steinkreis', () => [P3(62, hAt(62, -262) + 1.6, -262)], 9, .12], ['steg', 'Bootssteg', () => [PIER], 10, .1]];
+const SPEC = [['abend', 'Sonne am Horizont', c => sunDir.y > -.05 && sunDir.y < .17 && wx.fog < .5 && wx.cloud < .8 && inF(c, c.position.clone().addScaledVector(sunDir, 900))], ['sterne', 'Sternenhimmel', () => U.uNight.value > .6 && pl.pitch > .12], ['nebel', 'Wald im Nebel', () => wx.fog > .45 && splatForest()], ['schnee', 'Wald im Schnee', () => wx.sn > .4 && splatForest()]];
+const ALLM = [...MOT, ...SPEC], splatForest = () => TREES.some(t => { const dx = t.x - pl.x, dz = t.z - pl.z, d = Math.hypot(dx, dz); return d < 45 && (-dx * Math.sin(pl.yaw) - dz * Math.cos(pl.yaw)) / d > .8; });
+const inF = (c, p) => { const q = p.clone().project(c); return q.z < 1 && q.z > -1 && Math.abs(q.x) < .95 && Math.abs(q.y) < .95; };
+function clear(a, b) { const d = b.clone().sub(a), L = d.length(), n = Math.min(260, Math.ceil(L / 1.5)); for (let i = 1; i < n; i++) { const f = i / n; if (f * L > L - 2.5) break; const x = a.x + d.x * f, y = a.y + d.y * f, z = a.z + d.z * f, g = hAt(x, z); if (y < g) return false; if (y < g + 9 && f * L > 1.5) for (const c of hashC.get(hk(x, z)) || []) if (c[3] && Math.hypot(c[0] - x, c[1] - z) < c[2] + .1) return false; } return true; }
+function motifs(c) { const r = [], tan = 2 * Math.tan(c.fov * PI / 360); for (const [id, n, get, size, min] of MOT) for (const p of get()) { if (!p || !inF(c, p)) continue; const d = p.distanceTo(c.position); if (size / d / tan < min || d > 700) continue; if (!clear(c.position, p)) continue; r.push(id); break; } for (const [id, n, f] of SPEC) if (f(c)) r.push(id); return r; }
+
+/* ---------- Fotografieren und Album ---------- */
+let DB = null, shots = [], cur = null, busy = false; const urls = new Map();
+const dbOpen = () => new Promise(r => { try { const q = indexedDB.open('waldlicht', 1); q.onupgradeneeded = () => q.result.createObjectStore('p', { keyPath: 'id' }); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
+const dbDo = (m, v) => new Promise(r => { if (!DB) return r(null); try { const t = DB.transaction('p', m === 'getAll' ? 'readonly' : 'readwrite'), q = t.objectStore('p')[m](v); if (m === 'getAll') q.onsuccess = () => r(q.result); else t.oncomplete = () => r(true); q.onerror = () => r(null); t.onabort = () => r(null); } catch { r(null); } });
+const url = s => { if (!urls.has(s.id)) urls.set(s.id, URL.createObjectURL(new Blob([s.buf], { type: 'image/jpeg' }))); return urls.get(s.id); };
+const hhmm = t => { const m = Math.round(t * 60) % 1440; return String(m / 60 | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+async function shoot() {
+  if (busy || !ph.on) return; busy = true; audio(); SFX.klick(); const bl = $('blk'); bl.classList.remove('f'); void bl.offsetWidth; bl.classList.add('f');
+  const a = ASP[ph.asp][1], LG = touch ? 1920 : 2160, w = Math.round(a >= 1 ? LG : LG * a), h = Math.round(a >= 1 ? LG / a : LG), c2 = document.createElement('canvas'); c2.width = w; c2.height = h; let id;
+  try {
+    pcam.position.copy(cam.position); pcam.rotation.copy(cam.rotation); pcam.fov = frameFov() * 180 / PI; pcam.aspect = a; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(); pcam.matrixWorldInverse.copy(pcam.matrixWorld).invert();
+    const Q = QU[tier], r = pipe(w, h, { ...Q, ms: 4, ao: Math.max(Q.ao, 10), vol: Math.max(Q.vol, 22), half: .5 }); rn.setPixelRatio(1); rn.setSize(w, h, false); if (tier === 'sparsam') U.uPom.value = 8; draw(pcam, r, a, true); c2.getContext('2d').drawImage(cv, 0, 0); r.dispose(); U.uPom.value = Q.pom; rn.setPixelRatio(G.pr); rn.setSize(fr.w, fr.h, false); camSet(); G.refl = true; draw(cam, main, cam.aspect); id = motifs(pcam);
+  } catch (e) { console.error(e); rn.setPixelRatio(G.pr); rn.setSize(fr.w, fr.h, false); busy = false; return toast('Das Foto hat nicht geklappt. Versuch es noch einmal.'); }
+  const b = await new Promise(r => c2.toBlob(r, 'image/jpeg', .92)); c2.width = 1; if (!b) { busy = false; return toast('Das Foto hat nicht geklappt. Versuch es noch einmal.'); }
+  state.n++; const s = { id: Date.now(), n: state.n, buf: await b.arrayBuffer(), t: state.t, f: Math.round(ph.f), N: ph.N, film: FILM[ph.film][0], m: id }; shots.unshift(s); dbDo('put', s).then(ok => { if (!ok && !shoot.w) { shoot.w = 1; toast('Fotos bleiben hier nur bis zum Schließen erhalten. Speichere sie im Album.'); } });
+  const neu = id.filter(i => !state.got.includes(i)); if (neu.length) { SFX.motiv(); state.got.push(...neu); toast('Neues Motiv: ' + neu.map(i => ALLM.find(m => m[0] === i)[1]).join(', ')); } saveS(); thumb(); busy = false;
+}
+const thumb = () => $('thumb').style.backgroundImage = shots[0] ? `url(${url(shots[0])})` : '';
+function album() {
+  $('none').hidden = !!shots.length; $('grid').replaceChildren(...shots.map(s => { const b = document.createElement('button'); b.style.backgroundImage = `url(${url(s)})`; b.setAttribute('aria-label', 'Foto ' + s.n + ' ansehen'); b.onclick = () => one(s); return b; }));
+  $('mh').textContent = `Motive: ${state.got.length} von ${ALLM.length} gefunden`; $('mot').innerHTML = ALLM.map(m => `<li class="${state.got.includes(m[0]) ? 'ok' : ''}">${m[1]}</li>`).join('');
+}
+function one(s) { cur = s; $('big').src = url(s); $('cap').textContent = [hhmm(s.t) + ' Uhr', s.f + ' mm', s.N ? 'f/' + s.N : '', s.film, ...s.m.map(i => ALLM.find(m => m[0] === i)?.[1])].filter(Boolean).join(', '); $('one').hidden = false; $('del').textContent = 'Löschen'; }
+let dl = null; $('save').hidden = true; const HOW = touch ? 'Tipp: Halte das Foto gedrückt, um es direkt in deiner Fotos-App zu sichern.' : 'Tipp: Mit Rechtsklick auf das Foto kannst du es auch direkt speichern.'; $('how').textContent = HOW;
+(async () => { try { dl = await window.claude?.use?.('downloads'); } catch { } $('save').hidden = !dl && !!window.claude; })();
+$('save').onclick = async () => { const s = cur, name = `waldlicht-${String(s.n).padStart(4, '0')}.jpg`; try { if (!dl) { const f = new File([s.buf], name, { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else { const a = document.createElement('a'); a.href = url(s); a.download = name; a.click(); } return; } await dl.save({ filename: name, data: new Blob([s.buf], { type: 'image/jpeg' }) }); SFX.sichern(); toast('Foto gesichert: ' + name); } catch (e) { if (e?.name !== 'AbortError') toast('Nicht gespeichert. Halte das Foto gedrückt, um es zu sichern.'); } };
+$('del').onclick = async () => { if ($('del').textContent === 'Löschen') return $('del').textContent = 'Wirklich löschen?'; SFX.weg(); await dbDo('delete', cur.id); shots = shots.filter(s => s !== cur); URL.revokeObjectURL(urls.get(cur.id)); urls.delete(cur.id); $('one').hidden = true; album(); thumb(); };
+
+/* ---------- Oberfläche ---------- */
+let tt; function toast(s) { const o = $('toast'); o.textContent = s; o.hidden = false; clearTimeout(tt); tt = setTimeout(() => o.hidden = true, 3200); }
+function photo(on) { if (on !== ph.on) SFX[on ? 'heben' : 'senken'](); ph.on = on; $('vf').hidden = !on; $('hud').hidden = on; $('hint').hidden = true; if (on) { ph.fx = ph.fy = .5; tabs(); info(); $('dial').classList.toggle('off', wide()); } resize(); LODt = 0; }
+const TAB = { zoom: ['Zoom', 0, 100, 1, () => Math.log(ph.f / 18) / Math.log(300 / 18) * 100, v => ph.f = 18 * Math.pow(300 / 18, v / 100), () => Math.round(ph.f) + ' mm'], blende: ['Blende', 0, 6, 1, () => NS.indexOf(ph.N), v => ph.N = NS[v], () => ph.N ? 'f/' + ph.N : 'scharf'], licht: ['Licht', -2, 2, .1, () => ph.ev, v => ph.ev = +v, () => (ph.ev > 0 ? '+' : '') + ph.ev.toFixed(1)], film: ['Film'] };
+function tabs() {
+  $('tabs').innerHTML = Object.keys(TAB).map(k => `<button data-k="${k}" aria-pressed="${k === ph.tab}">${TAB[k][0]}</button>`).join(''); const T = TAB[ph.tab], f = ph.tab === 'film', r = $('rng'); r.hidden = $('val').hidden = f; $('films').hidden = !f;
+  if (f) $('films').innerHTML = FILM.map((q, i) => `<button data-i="${i}" aria-pressed="${i === ph.film}">${q[0]}</button>`).join(''); else { r.min = T[1]; r.max = T[2]; r.step = ph.tab === 'zoom' ? .5 : T[3]; r.value = T[4](); r.setAttribute('aria-label', T[0]); $('val').textContent = T[6](); } info();
+}
+const info = () => $('info').textContent = `${Math.round(ph.f)} mm, ${ph.N ? 'f/' + ph.N : 'scharf'}`;
+$('tabs').onclick = e => { const k = e.target.dataset.k; if (k) { const D = $('dial'); D.classList.toggle('off', wide() && ph.tab === k && !D.classList.contains('off')); ph.tab = k; tabs(); dialT(); } };
+let dT; const dialT = () => { clearTimeout(dT); dT = setTimeout(() => wide() && $('dial').classList.add('off'), 4500); }; $('dial').addEventListener('input', dialT); $('dial').addEventListener('pointerdown', dialT); $('films').addEventListener('scroll', dialT); $('films').onclick = e => { const i = e.target.dataset.i; if (i) { ph.film = +i; for (const b of $('films').children) b.setAttribute('aria-pressed', b === e.target); } };
+$('rng').oninput = e => { const T = TAB[ph.tab]; if (ph.tab !== 'zoom') SFX.rast(); T[5](+e.target.value); $('val').textContent = T[6](); info(); };
+$('asp').onclick = () => { ph.own = true; ph.asp = (ph.asp + 1) % ASP.length; $('asp').textContent = ASP[ph.asp][0]; resize(); };
+$('cam').onclick = () => photo(true); $('vx').onclick = () => photo(false); $('shot').onclick = shoot; $('bDuck').onclick = $('vduck').onclick = duck; $('bJump').onclick = jump;
+function sheet(id) { SFX.auf(); open = id; $(id).hidden = false; if (id === 'alb') album(); if (id === 'map') mapOpen(); if (id === 'sky') skyUI(); if (id === 'set') setUI(); }
+function closeSheet() { SFX.zu(); if (!$('one').hidden) return $('one').hidden = true; if (open) $(open).hidden = true; open = null; saveS(); }
+$('bMap').onclick = () => sheet('map'); $('bSky').onclick = () => sheet('sky'); $('bAlb').onclick = $('thumb').onclick = () => sheet('alb'); document.querySelectorAll('.sheet .x').forEach(b => b.onclick = closeSheet);
+const PRE = [['Sonnig', 12.5, [.05, .2, 0, 0, .3]], ['Goldene Stunde', 17, [.2, .35, 0, 0, .2]], ['Nebelmorgen', 7.3, [.7, .3, 0, 0, .08]], ['Regen', 14, [.25, .9, .7, 0, .5]], ['Winter', 10, [.2, .55, 0, .5, .2]], ['Sternennacht', 23, [.05, .05, 0, 0, .15]]];
+const WS = [['fog', 'Nebel', ['keiner', 'leicht', 'mittel', 'dicht', 'sehr dicht']], ['cloud', 'Wolken', ['klar', 'wenige', 'einige', 'viele', 'bedeckt']], ['rain', 'Regen', ['keiner', 'Niesel', 'Regen', 'stark', 'Wolkenbruch']], ['snow', 'Schnee', ['keiner', 'Flocken', 'Schneefall', 'stark', 'Schneesturm']], ['wind', 'Wind', ['still', 'leicht', 'mäßig', 'stark', 'Sturm']]];
+const wl = (v, L) => L[v < .03 ? 0 : Math.min(4, 1 + Math.floor((v - .03) / .97 * 3.999))], near = (a, b) => Math.abs(a - b) < .015;
+$('wrows').innerHTML = WS.map(([k, n]) => `<label for="w_${k}">${n}</label><input id="w_${k}" data-k="${k}" type="range" min="0" max="1" step="0.01"><output id="o_${k}"></output>`).join(''); $('pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+function skyUI() { $('tv').textContent = hhmm(state.t); $('tr').value = state.t; for (const [k, n, L] of WS) { $('w_' + k).value = state.w[k]; $('o_' + k).textContent = wl(state.w[k], L); } [...$('pre').children].forEach((b, i) => b.setAttribute('aria-pressed', WS.every(([k], j) => near(state.w[k], PRE[i][2][j])))); $('frz').setAttribute('aria-pressed', state.frz); }
+$('tr').oninput = e => { state.t = +e.target.value; $('tv').textContent = hhmm(state.t); }; $('wrows').oninput = e => { const k = e.target.dataset.k; state.w[k] = +e.target.value; if (k === 'rain' && state.w.rain > .03) state.w.snow = 0; if (k === 'snow' && state.w.snow > .03) state.w.rain = 0; skyUI(); };
+$('pre').onclick = e => { const p = PRE[e.target.dataset.i]; if (p) { state.t = p[1]; WS.forEach(([k], j) => state.w[k] = p[2][j]); skyUI(); } }; $('frz').onclick = () => { state.frz = !state.frz; skyUI(); };
+const QN = { auto: 'Automatisch', sparsam: 'Flüssig', mittel: 'Mittel', hoch: 'Hoch' };
+function setUI() { $('qs').innerHTML = Object.keys(QN).map(k => `<button data-q="${k}" aria-pressed="${k === state.q}">${QN[k]}</button>`).join(''); $('mb').setAttribute('aria-pressed', state.mb); $('snd').setAttribute('aria-pressed', state.snd); $('sp').value = state.spd; $('vo').value = state.vol; $('voo').textContent = state.vol + ' %'; $('spo').textContent = state.spd + ' %'; $('qi').textContent = state.q === 'auto' ? `Gerade läuft: ${QN[tier]}. Bei Rucklern schaltet das Spiel selbst herunter.` : tier === 'hoch' ? 'Volle Effekte. Braucht ein schnelles Gerät und viel Akku.' : tier === 'sparsam' ? 'Weniger Gras und kürzere Lichtberechnung, dafür flüssiger.' : 'Alle Effekte in mittlerer Auflösung.'; }
+$('qs').onclick = e => { const q = e.target.dataset.q; if (!q) return; state.q = q; tier = q === 'auto' ? (touch ? 'mittel' : 'hoch') : q; G.sc = 1; frames = 0; lock = false; before = null; resize(); setUI(); }; $('mb').onclick = () => { state.mb = !state.mb; setUI(); }; $('vo').oninput = e => { state.vol = +e.target.value; $('voo').textContent = state.vol + ' %'; if (mg) mg.gain.value = vol(); SFX.rast(); }; $('sp').oninput = e => { state.spd = +e.target.value; $('spo').textContent = state.spd + ' %'; };
+$('snd').onclick = () => { state.snd = !state.snd; audio(); if (mg) mg.gain.value = vol(); setUI(); }; $('bSet').onclick = () => sheet('set'); $('bRun').onclick = runT;
+let mapBg; const MS = 2048, MX = v => (v + 620) / 1240 * MS, mv = { x: 0, z: 0, s: 1 }, mp = new Map(); let mTap = null, mD = 0;
+function mapBase() {
+  mapBg = document.createElement('canvas'); mapBg.width = mapBg.height = MS; const c = mapBg.getContext('2d'), n = 400, I = c.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 1240 - 620, z = (j + .5) / n * 1240 - 620, h = hAt(x, z), s = clamp(1 + (hAt(x - 5, z - 5) - hAt(x + 5, z + 5)) * -.045, .6, 1.3), f = forest(x, z), k = (j * n + i) * 4, col = h < 0 ? [96, 152, 168] : [lerp(214, 122, f), lerp(212, 158, f), lerp(158, 98, f)]; I.data.set([...col.map(v => v * (h < 0 ? 1 : s)), 255], k); } const t = document.createElement('canvas'); t.width = t.height = n; t.getContext('2d').putImageData(I, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(t, 0, 0, MS, MS); c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = '#8a4a34'; for (const q of rects) { c.save(); c.translate(MX(q.x), MX(q.z)); c.rotate(-Math.atan2(q.s, q.c)); c.fillRect(-q.hw * 1.65, -q.hd * 1.65, q.hw * 3.3, q.hd * 3.3); c.restore(); }
+  const L = (P, w, s, d = []) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(MX(p.x), MX(p.z)) : c.moveTo(MX(p.x), MX(p.z))); c.lineWidth = w; c.strokeStyle = s; c.setLineDash(d); c.stroke(); }; paths.forEach(p => L(p, 6, '#7c5233', [15, 12])); roads.forEach(r => L(r.P, 19, '#4c4a42')); roads.forEach(r => L(r.P, 13, '#fffbe9'));
+}
+const mFit = () => Math.max(Math.min(innerWidth, innerHeight) / 1100, Math.max(innerWidth, innerHeight) / 1240);
+function mapOpen() { if (!mapBg) mapBase(); mv.s = Math.max(mFit(), Math.min(innerWidth / 640, innerHeight / 420)); mv.x = pl.x * .7; mv.z = pl.z * .7; drawMap(); }
+const mXY = (x, z) => [innerWidth / 2 + (x - mv.x) * mv.s, innerHeight / 2 + (z - mv.z) * mv.s];
+function drawMap() {
+  const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 3), C = $('mapc'); if (C.width !== Math.round(W * d) || C.height !== Math.round(H * d)) { C.width = Math.round(W * d); C.height = Math.round(H * d); } const g = C.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  mv.s = clamp(mv.s, mFit(), 4); const lx = Math.max(0, 620 - W / 2 / mv.s), lz = Math.max(0, 620 - H / 2 / mv.s); mv.x = clamp(mv.x, -lx, lx); mv.z = clamp(mv.z, -lz, lz); g.fillStyle = '#8fae6c'; g.fillRect(0, 0, W, H); const o = mXY(-620, -620); g.imageSmoothingQuality = 'high'; g.drawImage(mapBg, o[0], o[1], 1240 * mv.s, 1240 * mv.s);
+  g.font = '800 16px Overpass,sans-serif'; g.lineJoin = 'round'; for (const p of PLACES) { const [x, y] = mXY(p.x, p.z); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fillStyle = '#ffd21f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#14170f'; g.stroke(); g.textAlign = p.r ? 'left' : p.l ? 'right' : 'center'; const a = x + (p.r ? 16 : p.l ? -16 : 0), b = y + (p.r || p.l ? 6 : p.b ? 28 : -16); g.lineWidth = 4; g.strokeStyle = '#fffbe9'; g.strokeText(p.n, a, b); g.fillStyle = '#14170f'; g.fillText(p.n, a, b); }
+  const [px, py] = mXY(pl.x, pl.z); g.save(); g.translate(px, py); g.rotate(-pl.yaw); g.beginPath(); g.moveTo(0, -17); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fillStyle = '#c8261b'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); g.restore();
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !/^(shot|cam|vx|bJump|bDuck|vduck|bMap|bSky|bSet|bAlb|thumb|save|go)$/.test(b.id) && !b.classList.contains('x')) SFX.tap(); }, true);
+function mZoom(f, x = innerWidth / 2, y = innerHeight / 2) { const wx0 = mv.x + (x - innerWidth / 2) / mv.s, wz = mv.z + (y - innerHeight / 2) / mv.s; mv.s = clamp(mv.s * f, mFit(), 4); mv.x = wx0 - (x - innerWidth / 2) / mv.s; mv.z = wz - (y - innerHeight / 2) / mv.s; drawMap(); }
+$('mi').onclick = () => mZoom(1.5); $('mo').onclick = () => mZoom(1 / 1.5);
+{ const C = $('mapc'), dist = () => { const [a, b] = [...mp.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  C.onpointerdown = e => { try { C.setPointerCapture(e.pointerId); } catch { } mp.set(e.pointerId, { x: e.clientX, y: e.clientY }); mTap = mp.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (mp.size === 2) mD = dist(); };
+  C.onpointermove = e => { const p = mp.get(e.pointerId); if (!p) return; if (mTap && Math.hypot(e.clientX - mTap.x, e.clientY - mTap.y) > 9) mTap = null; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (mp.size === 2) { mv.x -= dx / 2 / mv.s; mv.z -= dy / 2 / mv.s; const [a, b] = [...mp.values()], n = dist(); mZoom(n / Math.max(mD, 1), (a.x + b.x) / 2, (a.y + b.y) / 2); mD = n; } else if (!mTap) { mv.x -= dx / mv.s; mv.z -= dy / mv.s; drawMap(); } };
+  C.onpointerup = C.onpointercancel = e => { mp.delete(e.pointerId); if (!mTap || e.type !== 'pointerup') return; let b = null, bd = 44; for (const p of PLACES) { const [x, y] = mXY(p.x, p.z), d = Math.min(Math.hypot(x - e.clientX, y - e.clientY), Math.hypot(x + (p.r ? 50 : p.l ? -50 : 0) - e.clientX, y + (p.r || p.l ? 0 : p.b ? 24 : -22) - e.clientY)); if (d < bd) { bd = d; b = p; } } mTap = null; if (b) { go(b); closeSheet(); SFX.reise(); toast(b.n); } };
+  C.addEventListener('wheel', e => { e.preventDefault(); mZoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); addEventListener('resize', () => open === 'map' && drawMap()); }
+function go(p) { pl.up = false; pl.x = p.x; pl.z = p.z; push(); pl.y = floorY(pl.x, pl.z); pl.vy = 0; const T = { Dorf: [180, -122], Bootssteg: [-130, 100], Windmühle: [152, 120], Steinkreis: [62, -262], Waldhütte: [-452, -142], Aussichtsturm: [262, 96], Südhügel: [-20, 200], Lichtung: [-60, 48] }[p.n]; if (T) pl.yaw = Math.atan2(-(T[0] - pl.x), -(T[1] - pl.z)); pl.pitch = .02; LODt = 0; }
+$('use').onclick = () => { if (pl.up) { pl.up = false; pl.x = TOWER.x; pl.z = TOWER.z + 4; pl.y = floorY(pl.x, pl.z); } else { pl.up = true; pl.x = TOWER.x - 1.4; pl.z = TOWER.z + .6; pl.y = TOWER.y; pl.vy = 0; pl.yaw = 1.75; pl.pitch = -.1; } LODt = 0; };
+const saveS = () => { Object.assign(state, { x: pl.up ? TOWER.x : pl.x, z: pl.up ? TOWER.z + 4 : pl.z, yaw: pl.yaw, pitch: pl.pitch }); LS.set('s', state); };
+
+/* ---------- Schleife ---------- */
+let last = 0, time = 0, fc = 0, slow = 0, frames = 0, ema = 16, tS = 0; const fwd = new V3(), lastL = new V3(9, 9, 9);
+function tick(now) {
+  requestAnimationFrame(tick); if (document.hidden) return; const raw = now - last; last = now; const dt = Math.min(.05, raw / 1000 || .016); time += dt; U.uT.value = time;
+  if (playing && !state.frz && open !== 'sky') state.t = (state.t + dt / 120) % 24;
+  if (!playing) pl.yaw = state.yaw + Math.sin(time * .08) * .12; move(dt); camSet(); U.uCam.value.copy(cam.position); skyUpdate(state.t, cam.position, fc ? dt : 9); if (!fc) cullInit(); lifeUpdate(dt, time, pl); bodyUpdate(dt, time); rawDt = raw / 1000; if (!fc) cull(cam, 1, true); worldLight(rn, time, sky.L); if (!fc) worldLight(rn, time, sky.L);
+  if (open && open !== 'sky' && open !== 'set') return;
+  cull(cam, ph.on ? Math.max(1, ph.f / 30) : 1, LODt <= 0); LODt = 1; setVis('main'); if (fc++ % 3 === 0) shadowPass(rn); if (fc % 3 === 2) G.refl = true; if (!ph.on && playing && body.raise < .5 && fc % 4 === 1) lensDraw(); draw(cam, main, cam.aspect);
+  if (playing) { const near = Math.hypot(pl.x - TOWER.x, pl.z - TOWER.z) < 5; const b = $('use'), h = !(near || pl.up); if (b.hidden !== h) b.hidden = h; const s = pl.up ? 'Vom Turm steigen' : 'Auf den Turm steigen'; if (b.textContent !== s) b.textContent = s; sound(time); if ((tS += dt) > 4) { tS = 0; saveS(); } }
+  if (raw < 250 && !busy && playing && !open && !lock) auto(raw);
+}
+// Automatik: nur herunterschalten, wenn es wirklich hilft (30 Bilder/s im Stromsparmodus sind in Ordnung)
+let lock = false, before = null; const LADA = [['hoch', 1], ['hoch', .8], ['mittel', 1], ['mittel', .8], ['sparsam', 1], ['sparsam', .8]];
+function auto(raw) {
+  ema = lerp(ema, raw, .04); if (++frames < 110) return; const LAD = state.q === 'auto' ? LADA : [[tier, 1], [tier, .86], [tier, .74], [tier, .64]], i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; resize(); };
+  if (before && ema > before.e * .93) { const j = before.i; before = null; lock = true; return to(j); } if (ema > 39 && i >= 0 && i < LAD.length - 1) { before = { e: ema, i }; to(i + 1); } else { frames = 60; before = null; }
+}
+$('keys').textContent = touch ? 'Am schönsten im Querformat.' : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
+// Eigene Fotos aus dem Album mischen sich unter die Ladebilder
+function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = url(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
+(async () => {
+  const go = $('go'), all = STEPS.length + 3; DB = await dbOpen(); const L = await dbDo('getAll'); if (L) shots = L.sort((a, b) => b.id - a.id); eigene(); for (let i = 0; i < STEPS.length; i++) { ladeStand(i / all); await new Promise(r => setTimeout(r, 40)); STEPS[i](); }
+  ladeStand(STEPS.length / all); await new Promise(r => setTimeout(r, 40)); lifeInit(); bodyInit(); thumb();
+  pl.y = floorY(pl.x, pl.z); resize(); addEventListener('resize', resize); ladeStand((all - 1) / all); await new Promise(r => setTimeout(r, 40)); requestAnimationFrame(tick); await new Promise(r => { const t0 = Date.now(), w = () => fc > 2 || Date.now() - t0 > 15000 ? r() : setTimeout(w, 60); w(); }); $('start').classList.remove('load'); go.disabled = false; go.textContent = 'Losgehen';
+  go.onclick = () => { audio(); $('start').hidden = true; $('pic').replaceChildren(); $('tip').replaceChildren(); $('hud').hidden = false; playing = true; pl.yaw = state.yaw; if (!touch) $('hint').hidden = true; else setTimeout(() => $('hint').hidden = true, 9000); };
+})().catch(e => { console.error(e); $('go').textContent = 'Dieses Gerät kann die 3D-Welt nicht laden'; });
