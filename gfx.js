@@ -146,7 +146,7 @@ if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+
 }
 // Universalmaterial: 0 glatt, 1 Putz, 2 Holz, 3 Ziegel, 4 Stein, 5 Fell/Heu, 6 Lack, 7 Metall, 8 Gummi, 9 Stoff
 const uber = (p = {}, key = 'ub', ex = {}) => pbr({ vertexColors: true, ...p }, {
-  ...ex, key, tex: ['plaster', 'wood', 'roof', 'rock', 'fur'], vp: 'attribute vec2 aT;attribute float aK;varying vec2 vTX;flat varying float vK;', vb: 'vTX=aT;vK=aK;', fp: `varying vec2 vTX;flat varying float vK;
+  ...ex, key, tex: ['plaster', 'wood', 'roof', 'rock', 'fur'], vp: 'attribute vec2 aT;attribute float aK;varying vec2 vTX;flat varying float vK;', vb: 'vTX=aT;vK=aK;' + (ex.vb || ''), fp: `varying vec2 vTX;flat varying float vK;
   vec4 tx(int k,vec2 u,vec2 x,vec2 y){if(k==1)return textureGrad(t_plaster,u,x,y);if(k==2)return textureGrad(t_wood,u,x,y);if(k==3)return textureGrad(t_roof,u,x,y);if(k==4)return textureGrad(t_rock,u,x,y);return textureGrad(t_fur,u,x,y);}`,
   fc: `int K=int(vK+.5);vec2 tu=vTX*(K==1?.4:K==2?.7:K==3?.42:K==4?.45:K==9?5.:1.6);
   if((K>0&&K<6)||K==9){vec2 dx=dFdx(tu),dy=dFdy(tu);PT=tbf(-vViewPosition,normalize(vNormal),tu);float ds=length(vViewPosition);
@@ -159,7 +159,7 @@ const uber = (p = {}, key = 'ub', ex = {}) => pbr({ vertexColors: true, ...p }, 
 /* ---------- Bildkette ---------- */
 const HF = THREE.HalfFloatType, G = { q: 'mittel', mb: true, farDirty: true };
 const touch0 = matchMedia('(pointer:coarse)').matches;
-const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 33, pr: 2, ms: touch0 ? 2 : 4, ao: 9, vol: 14, pom: 14, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
+const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 33, pr: 2, ms: touch0 ? 2 : 4, ao: 7, vol: 11, pom: 12, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
 const DEPTHF = `uniform sampler2D tD;uniform mat4 uIP,uIV;vec3 vp(vec2 u){float z=texture2D(tD,u).r*2.-1.;return vec3((u*2.-1.)*vec2(uIP[0][0],uIP[1][1]),-1.)/(z*uIP[2][3]+uIP[3][3]);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
 const PU = { tD: { value: null }, tC: { value: null }, uIP: { value: new THREE.Matrix4() }, uIV: { value: new THREE.Matrix4() }, uPM: { value: new THREE.Matrix4() } };
 const fm = (u, f) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...PU, ...u }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;' + f });

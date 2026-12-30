@@ -12,7 +12,7 @@ const fbm = (x, y, o = 4) => { let s = 0, a = .5; while (o--) { s += a * vn(x, y
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xffffff, .0008);
 const LAKE = { x: -170, z: 130 };
-const U = { uT: { value: 0 }, uOkt: { value: null }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
+const U = { uT: { value: 0 }, uOkt: { value: null }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
 
 /* ---------- Höhenfeld ---------- */
 const HG = new Float32Array((N + 1) ** 2), RD = new Float32Array((N + 1) ** 2).fill(99);
