@@ -86,7 +86,9 @@ const KIND = {}; const kd = (k, ...c) => c.forEach(h => KIND[h] = k);
 kd(1, 0xe9e2cf, 0xd9c7a1, 0xefeadf, 0xc9d1c4, 0xe3c9b4, 0xf0ebdd, 0xf0eadb); kd(2, 0x5b422d, 0x6b4f35, 0x7d5e40, 0x8f6d4b, 0x8c6b46, 0x4a3120, 0x4b3322, 0x8a7459, 0x7d694f, 0x94805f, 0x55432f, 0x7b684e, 0x8d7a5e, 0x7a5a3d, 0x7d552c, 0x4e3a2a, 0x7b2f22, 0x3d5a45, 0xa38660, 0x7c3b2b, 0x3a2a1e);
 kd(3, 0x8b3f2c, 0x6e3527, 0x4b4744, 0x94492f, 0x7d3a29, 0x5b3a28, 0x3f4a35, 0x3f5a55); kd(4, 0x77746b, 0x8a867b, 0x7b776c, 0x9a968b, 0x8a4a38, 0x85857a, 0x8b8a80); kd(5, 0xc9a653, 0xb08e42); kd(7, 0x3b3f3a, 0x2c332f, 0xb9b6aa, 0xd8b23c);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _c = new THREE.Color();
-const part = (g, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], k) => ({ g, col, k: k ?? KIND[col] ?? 0, m: new THREE.Matrix4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s)) });
+let LF = 1; // Detailgrad beim Modellbau: 1 = nah, kleiner = Fernmodell
+const sphL = new THREE.SphereGeometry(1, 9, 6);
+const part = (g, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], k) => ({ g: LF < .5 && g === sph ? sphL : g, col, k: k ?? KIND[col] ?? 0, m: new THREE.Matrix4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s)) });
 // Gleiche Eckpunkte nur einmal berechnen lassen
 function weld(g) {
   const A = Object.values(g.attributes), n = A[0].count, S = A.map(a => a.itemSize), st = S.reduce((a, b) => a + b, 0), D = new Float32Array(n * st), I = new Uint32Array(n); let o = 0; A.forEach((a, k) => { for (let i = 0; i < n; i++) for (let c = 0; c < S[k]; c++) D[i * st + o + c] = a.array[i * S[k] + c]; o += S[k]; });
@@ -112,6 +114,7 @@ const box = new THREE.BoxGeometry(1, 1, 1), sph = new THREE.SphereGeometry(1, 26
 const mesh = (g, m = matStd, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; return o; };
 // Glatter Körper entlang einer Linie: Ringe [x, y, z, Radius quer, Radius hoch]
 function loft(R, seg = 20, rings = 28, col, ref = [0, 1, 0]) {
+  if (LF < 1) { seg = Math.max(5, Math.round(seg * LF)); rings = Math.max(R.length - 1, Math.round(rings * LF)); }
   const c = new THREE.CatmullRomCurve3(R.map(q => new V3(q[0], q[1], q[2])), false, 'centripetal'), n = R.length - 1, P = [], UV = [], I = [], CO = [], t = new V3(), s = new V3(), u = new V3(), f0 = new V3(...ref); let len = 0, prev;
   const cr = (i, k, f) => { const a = R[Math.max(0, i - 1)][k], b = R[i][k], d = R[Math.min(n, i + 1)][k], e = R[Math.min(n, i + 2)][k]; return Math.max(.002, .5 * (2 * b + (d - a) * f + (2 * a - 5 * b + 4 * d - e) * f * f + (3 * b - a - 3 * d + e) * f * f * f)); };
   for (let j = 0; j <= rings; j++) { const g = j / rings, x = Math.min(g * n, n - 1e-5), i = x | 0, f = x - i, p = c.getPoint(g); if (prev) len += p.distanceTo(prev); prev = p; t.copy(c.getTangent(g)); s.crossVectors(f0, t).normalize(); u.crossVectors(t, s); const a = cr(i, 3, f), b = cr(i, 4, f);
@@ -121,6 +124,7 @@ function loft(R, seg = 20, rings = 28, col, ref = [0, 1, 0]) {
 }
 // Verformte Kugel mit glatten Normalen (Felsen)
 function rockG(det, f) {
+  if (LF < 1) det = Math.max(1, Math.round(det * LF * .8));
   const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position, n = g.attributes.normal, d = new V3(), a = new V3(), b = new V3(), A = new V3(), B = new V3(), F = v => v.clone().multiplyScalar(f(v.x, v.y, v.z)), uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); if (Math.abs(d.y) > .98) a.set(1, 0, 0); else a.set(-d.z, 0, d.x).normalize(); a.addScaledVector(d, -a.dot(d)).normalize(); b.crossVectors(d, a); const o = F(d); A.copy(F(d.clone().addScaledVector(a, .06).normalize())).sub(o); B.copy(F(d.clone().addScaledVector(b, .06).normalize())).sub(o); A.cross(B).normalize(); if (A.dot(d) < 0) A.negate(); p.setXYZ(i, o.x, o.y, o.z); n.setXYZ(i, A.x, A.y, A.z); uv.setXY(i, d.x * 1.6 + d.z * 1.1, d.y * 2 + d.z * .7); }
   g.userData.own = 1; return g;
@@ -186,7 +190,7 @@ function plantTrees() {
     if (rnd() < .12 && !far && pathD(px + 2.5, pz + 1.5) > 2.6) tree('busch', px + 2.5, pz + 1.5, rr(.5, 1.1)); if (rnd() < .3 && !far && pathD(px - 2, pz + 2) > 2) tree('farn', px - 2, pz + 2, rr(.6, 1.2));
   }
   [[-22, -12, 1.5], [36, 14, 1.35], [-44, 60, 1.2], [118, 96, 1.4], [28, 92, 1.3]].forEach(a => tree('buche', ...a));
-  treePools();
+  treePools(); impBuild(rn);
 }
 function tree(k, x, z, s) {
   const y = hAt(x, z), T = types[k], m = new THREE.Matrix4().compose(new V3(x, y - .12, z), _q.setFromEuler(new THREE.Euler(rr(-.03, .03), rr(0, 6.28), rr(-.03, .03))), new V3(s * rr(.9, 1.1), s, s * rr(.9, 1.1)));
@@ -301,7 +305,7 @@ function plants(nG) {
   const saat = (n, sc) => { const O = new Float32Array(n * 4); for (let i = 0; i < n; i++) O.set([rnd(), rnd(), rr(...sc), rnd()], i * 4); return { M: O, c: new Float32Array(n * 5), w: new Int32Array(n).fill(1e9) }; };
   const P = [], bl = (x, z, b, w, h, lx, lz) => { const c = Math.cos(b) * w, s = Math.sin(b) * w, p = (f, k) => [x + lx * f * f + c * k * (1 - f * .85), h * f * (1 - .12 * f), z + lz * f * f + s * k * (1 - f * .85)], a = p(0, -1), d = p(0, 1), e = p(.5, -1), f = p(.5, 1), t = p(1, 0); P.push(...a, ...d, ...f, ...a, ...f, ...e, ...e, ...f, ...t); };
   for (let i = 0; i < 9; i++) { const a = rr(0, 6.28), d = rr(0, .3), h = rr(.2, .5), q = rr(0, 6.28), l = h * rr(.2, .55); bl(Math.cos(a) * d, Math.sin(a) * d, rr(0, 6.28), rr(.009, .016), h, Math.cos(q) * l, Math.sin(q) * l); }
-  const nah = P.slice(); P.length = 0; for (let i = 0; i < 6; i++) { const a = rr(0, 6.28), d = rr(0, .32), h = rr(.24, .5), q = rr(0, 6.28), l = h * rr(.2, .5); bl(Math.cos(a) * d, Math.sin(a) * d, rr(0, 6.28), rr(.017, .024), h, Math.cos(q) * l, Math.sin(q) * l); }
+  const nah = P.slice(); P.length = 0; for (let i = 0; i < 7; i++) { const a = rr(0, 6.28), d = rr(0, .34), h = rr(.24, .5), q = rr(0, 6.28), l = h * rr(.2, .5), b = rr(0, 6.28), w = rr(.018, .026), x = Math.cos(a) * d, z = Math.sin(a) * d; P.push(x - Math.cos(b) * w, 0, z - Math.sin(b) * w, x + Math.cos(b) * w, 0, z + Math.sin(b) * w, x + Math.cos(q) * l, h * .9, z + Math.sin(q) * l); }
   grass = new THREE.Group(); scene.add(grass); { const m = mkM(0); inst(nah, null, 4000, m, grass); inst(P, null, 16000, m, grass); } grass.userData = { ...saat(nG, [.7, 1.5]), v: true };
   flowers = new THREE.Group(); scene.add(flowers);
   for (const col of [[.9, .88, .8], [.75, .12, .08], [.28, .2, .72], [.95, .68, .04]]) {

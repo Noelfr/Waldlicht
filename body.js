@@ -1,6 +1,7 @@
 // Eigener Körper: Rumpf, Beine, Arme mit Zwei-Knochen-IK und Kamera mit Live-Display
 const body = { g: new THREE.Group(), v: new THREE.Group(), raise: 0 };
 function bodyInit() {
+  LF = .72;
   const M = body.m = uber({}, 'bod', { sn: '0.', def: { SBIAS: '.0026' } }), H = body.h = uber({}, 'bod', { sn: '0.', def: { SBIAS: '.0026' } }), JA = 0x4b5a34, JA2 = 0x3a4729, TR = 0x2f3947, BO = 0x4a3020, SK = 0xd9a07a, g = body.g; scene.add(g); g.add(body.v);
   const cl = (c, ...a) => part(loft(...a), c, undefined, undefined, undefined, 9), sk = (c, ...a) => part(loft(...a), c), O = [0, 0, 0];
   const z = [0, 0, 1];
@@ -20,6 +21,7 @@ function bodyInit() {
   const prop = mesh(merge([rb(.128, .072, .034, .012, 0x1b1c1e, [0, 0, 0], 8), rb(.13, .018, .036, .007, 0xb9bbbd, [0, .034, 0], 7), rb(.044, .026, .036, .008, 0xb9bbbd, [-.008, .05, 0], 7), rb(.03, .062, .024, .009, 0x1b1c1e, [.052, -.003, -.024], 8), rg(.034, .012, -.024, 0xaeb0b2, 7), rg(.032, .03, -.045, 0x151617, 8), rg(.0335, .012, -.052, 0x26282b, 8), rg(.031, .022, -.07, 0x151617, 8), rg(.0325, .003, -.0815, 0xc8a03a, 7), rg(.027, .004, -.081, 0x05070c, 6), part(cyl(.0085, .0085, .008, 20), 0xd0d2d4, [.045, .047, -.008], O, [1, 1, 1], 7), part(cyl(.011, .011, .01, 24), 0x2a2b2d, [.024, .047, .004], O, [1, 1, 1], 7), part(cyl(.011, .011, .009, 24), 0x2a2b2d, [-.046, .047, .003], O, [1, 1, 1], 7), part(sph, 0xb3271b, [.045, .052, -.008], O, [.004, .002, .004], 6), rb(.03, .016, .006, .004, 0x0b0c0d, [-.008, .05, .021], 8), part(cyl(.009, .009, .004, 20), 0x2a2b2d, [.05, -.006, .021], [PI / 2, 0, 0], [1, 1, 1], 7), ...[-.008, -.02].map((y, i) => part(cyl(.003, .003, .004, 10), 0x55585b, [.05, y - .012, .021], [PI / 2, 0, 0], [1, 1, 1], 7))]), M); K.add(prop);
   body.lcd = new THREE.Mesh(new THREE.PlaneGeometry(.078, .05), new THREE.MeshBasicMaterial({ map: lensRT.texture, fog: false })); body.lcd.position.set(-.011, -.006, .0212); K.add(body.lcd);
   body.strap = [-1, 1].map(() => { const s = mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: .7 })); g.add(s); return s; });
+  LF = 1;
 }
 const _dn = new V3(0, -1, 0), _t1 = new V3(), _t2 = new V3(), _t3 = new V3(), _t4 = new V3(), _mm = new THREE.Matrix4();
 function aim(o, a, b, fx) { o.position.copy(a); _t4.copy(a).sub(b).normalize(); _t3.copy(fx).addScaledVector(_t4, -fx.dot(_t4)).normalize(); const x = _t2.crossVectors(_t4, _t3).normalize(); _mm.makeBasis(x, _t4, _t3); o.quaternion.setFromRotationMatrix(_mm); }

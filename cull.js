@@ -8,8 +8,8 @@ const done = (o, n) => { o.count = n; o.instanceMatrix.updateRange.count = n * 1
 function treePools() {
   const n = {}; for (const t of TREES) n[t.k] = (n[t.k] || 0) + 1;
   for (const k in types) {
-    const T = types[k], c = n[k] || 1, half = new THREE.BufferGeometry(); for (const a in T.lo.attributes) half.setAttribute(a, T.lo.attributes[a]); half.setIndex(T.lo.index); half.setDrawRange(0, Math.floor(T.lo.index.count * .5 / 6) * 6);
-    T.lom = pool(T.lo, T.loM, c); T.far = pool(half, T.loM, c); T.lom.renderOrder = 1; T.hiL = new THREE.InstancedMesh(T.lo, T.loM, 1); T.hiL.instanceMatrix = T.hi.instanceMatrix; T.hiL.instanceColor = T.hi.instanceColor; T.hiL.frustumCulled = false; T.hiL.receiveShadow = true; T.hiL.visible = false; scene.add(T.hiL); T.far.renderOrder = 4; T.shH = pool(T.hiG, T.hiM, 320, T.dm); T.shL = pool(T.lo, T.loM, 320, T.dm); T.shH.castShadow = T.shL.castShadow = true;
+    const T = types[k], c = n[k] || 1;
+    T.lom = pool(T.lo, T.loM, c); T.lom.renderOrder = 1; T.hiL = new THREE.InstancedMesh(T.lo, T.loM, 1); T.hiL.instanceMatrix = T.hi.instanceMatrix; T.hiL.instanceColor = T.hi.instanceColor; T.hiL.frustumCulled = false; T.hiL.receiveShadow = true; T.hiL.visible = false; scene.add(T.hiL); T.shH = pool(T.hiG, T.hiM, 320, T.dm); T.shL = pool(T.lo, T.loM, 320, T.dm); T.shH.castShadow = T.shL.castShadow = true;
     T.all = pool(merge([k === 'fichte' ? part(new THREE.ConeGeometry(2.1, 10, 6, 1, true), 0, [0, 6.6, 0]) : part(new THREE.IcosahedronGeometry(1, 0), 0, k === 'buche' ? [0, 6.2, 0] : k === 'birke' ? [0, 6.8, 0] : [0, .5, 0], [0, 0, 0], k === 'buche' ? [3, 2.8, 3] : k === 'birke' ? [1.6, 3, 1.6] : [.7, .5, .7])]), matStd, c); T.i = 0;
   }
   for (const t of TREES) {
@@ -21,7 +21,7 @@ function treePools() {
 const grob = an => { for (const k in types) { const T = types[k]; T.hiL.count = T.hi.count; T.hiL.visible = an && T.hi.count > 0; T.hi.visible = !an && T.hi.count > 0; } };
 // Feste Objekte einsammeln, alles andere steuert sich selbst
 function cullInit() {
-  const skip = new Set([CU.ground, CU.groundAll, water.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'far', 'shH', 'shL', 'all']) skip.add(types[k][q]);
+  const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
   const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
 }
 function hidden(px, py, pz, C, d) { const n = Math.min(16, Math.ceil(d / 22)); for (let i = 2; i < n; i++) { const f = i / n; if (d * (1 - f) < 32) break; if (hAt(px + (C.x - px) * f, pz + (C.z - pz) * f) > py + (C.top - py) * f + 2) return true; } return false; }
@@ -32,7 +32,7 @@ function cull(c, zoom, force) {
   // etwas größeres Sichtfeld als Reserve, damit beim Drehen nichts aufploppt
   const w = CU.cam, m = zoom < 1.5 ? 13 : 5 + 2 / zoom, hf = Math.atan(Math.tan(c.fov * PI / 360) * c.aspect) * 180 / PI; w.fov = Math.min(150, c.fov + m * 2); w.aspect = Math.tan(Math.min(80, hf + m) * PI / 180) / Math.tan(w.fov * PI / 360); w.near = .1; w.far = 2700; w.quaternion.copy(c.quaternion); w.position.copy(p).add(_a.set(0, 0, 3).applyQuaternion(c.quaternion)); w.updateProjectionMatrix(); w.updateMatrixWorld(); w.matrixWorldInverse.copy(w.matrixWorld).invert(); CU.fr.setFromProjectionMatrix(_m.multiplyMatrices(w.projectionMatrix, w.matrixWorldInverse));
   CU.cos = Math.cos(Math.min(88, hf + m + 3) * PI / 180);
-  const F = CU.fr, R = QU[tier].lod, n = {}; for (const k in types) n[k] = [0, 0, 0]; let seen = 0, occ = 0; const vis = [];
+  const F = CU.fr, R = QU[tier].lod, n = {}; for (const k in types) n[k] = [0, 0, 0]; IMP.n = 0; let seen = 0, occ = 0; const vis = [];
   for (const C of CU.cells.values()) {
     CS.center.set(C.x, C.y, C.z); CS.radius = C.r; if (!F.intersectsSphere(CS)) continue; const cd = Math.hypot(C.x - p.x, C.z - p.z); if (cd > 110 && !pl.up && hidden(p.x, p.y, p.z, C, cd)) { occ += C.L.length; continue; } C.d = cd; vis.push(C);
   }
@@ -40,10 +40,10 @@ function cull(c, zoom, force) {
   for (const C of vis) {
     for (const t of C.L) {
       const small = t.k === 'busch' || t.k === 'farn', d = Math.hypot(t.x - p.x, t.z - p.z), e = d / Math.max(1, zoom); if (t.k === 'farn' && e > 95 || t.k === 'busch' && e > 260) continue; CS.center.set(t.x, t.y + (small ? .6 : 6.5), t.z); CS.radius = small ? 1.8 : 9; if (!F.intersectsSphere(CS)) continue; seen++;
-      const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 34 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 190) put(T.lom, q[1]++, t); else put(T.far, q[2]++, t);
+      const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 30 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 88) put(T.lom, q[1]++, t); else impPut(t);
     }
   }
-  for (const k in types) { done(types[k].hi, n[k][0]); done(types[k].lom, n[k][1]); done(types[k].far, n[k][2]); }
+  for (const k in types) { done(types[k].hi, n[k][0]); done(types[k].lom, n[k][1]); } impDone();
   // Der Rest verteilt sich auf die nächsten Bilder, damit beim Drehen kein Ruckler entsteht
   const px = p.clone(), J = [() => { const p = px;
   for (const r of CU.rocks) { let i = 0; for (const t of r.L) { CS.center.set(t.x, t.y, t.z); CS.radius = t.s * 1.6; const d = Math.hypot(t.x - p.x, t.z - p.z) / Math.max(1, zoom); if (d < 60 + t.s * 260 && F.intersectsSphere(CS)) put(r.o, i++, t); } r.o.count = i; r.o.instanceMatrix.updateRange.count = i * 16; r.o.instanceMatrix.needsUpdate = true; }
@@ -64,8 +64,8 @@ function turf(o, p, F, R, gras) {
 // Sichtbarkeit je Durchgang: main = Sichtfeld, shadow = Schattenwerfer rundherum, far = ganze Welt grob
 function setVis(mode) {
   const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A || (M ? o.v : o.cast && o.s.center.distanceTo(p) < 62 + o.s.radius);
-  CU.ground.visible = M; CU.groundAll.visible = A;
-  for (const k in types) { const T = types[k]; T.hi.visible = M && T.hi.count > 0; T.hiL.visible = false; T.lom.visible = M && T.lom.count > 0; T.far.visible = M && T.far.count > 0; T.shH.visible = S && T.shH.count > 0; T.shL.visible = S && T.shL.count > 0; T.all.visible = A; }
+  CU.ground.visible = M; CU.groundAll.visible = A; IMP.o.visible = M && IMP.n > 0;
+  for (const k in types) { const T = types[k]; T.hi.visible = M && T.hi.count > 0; T.hiL.visible = false; T.lom.visible = M && T.lom.count > 0; T.shH.visible = S && T.shH.count > 0; T.shL.visible = S && T.shL.count > 0; T.all.visible = A; }
   for (const r of CU.rocks) r.o.visible = !A && r.o.count > 0; grass.visible = M; flowers.visible = M; water.o.visible = M && water.v; sky.o.visible = M; for (const q of sky.parts) q.visible = M && q.userData.on; glow.visible = M && glow.userData.on; balloon.visible = M; birds.visible = M && birds.userData.on; flies.visible = M && flies.userData.on; body.g.visible = !A;
   for (const a of ANI) a.g.visible = !A && (S ? a.dd < 60 : a.on && near3(a.g.position, 1.6)); for (const c of CARS) c.g.visible = !A && (S ? c.g.position.distanceTo(p) < 60 : near3(c.g.position, 3)); for (const d of DUCKS) d.o.visible = M && d.on && near3(d.o.position, .7);
 }
