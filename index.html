@@ -28,16 +28,21 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 [hidden]{display:none!important}
 html.dreh{--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
 html.dreh body{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+html.app{--sl:calc(env(safe-area-inset-top,0px) + 24px);--sr:max(env(safe-area-inset-bottom,0px),var(--streif));width:calc(100*var(--vh));height:calc(100*var(--vw));overflow:clip visible}
+html.app body{position:absolute;overflow:visible}
 html.dreh .sheet,html.dreh #films{touch-action:pan-x pan-y}
 #c{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#pad{position:fixed;inset:0;touch-action:none}#pad.p{background:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
 // Immer quer: Hält jemand das Handy hochkant, wird das ganze Spiel um 90 Grad gedreht. Alle Maße und Berührungen laufen über diese Helfer.
-let DREH = false; const IW = () => DREH ? window.innerHeight : window.innerWidth, IH = () => DREH ? window.innerWidth : window.innerHeight, PX = e => DREH ? e.clientY : e.clientX, PY = e => DREH ? window.innerWidth - e.clientX : e.clientY;
+let DREH = false, STREIF = 0; const ALSAPP = !!navigator.standalone;
+// iOS meldet Web-Apps hochkant um die Statusleiste zu wenig Höhe: STREIF ist das fehlende Stück am unteren Rand
+const IW = () => DREH ? window.innerHeight + STREIF : window.innerWidth, IH = () => DREH ? window.innerWidth : window.innerHeight, PX = e => DREH ? e.clientY : e.clientX, PY = e => DREH ? window.innerWidth - e.clientX : e.clientY;
 const RB = el => { const r = el.getBoundingClientRect(), W = window.innerWidth; return DREH ? { left: r.top, right: r.bottom, top: W - r.right, bottom: W - r.left, width: r.height, height: r.width } : r; };
-function lage() { DREH = matchMedia('(pointer:coarse)').matches && window.innerHeight > window.innerWidth; const h = document.documentElement, w = IW(), t = IH(); h.style.setProperty('--vw', w / 100 + 'px'); h.style.setProperty('--vh', t / 100 + 'px'); h.classList.toggle('dreh', DREH); h.classList.toggle('quer', w > t); h.classList.toggle('flach', w > t && t <= 560); }
-lage(); addEventListener('resize', lage); addEventListener('orientationchange', () => [120, 500].forEach(t => setTimeout(() => dispatchEvent(new Event('resize')), t)));
+function lage() { DREH = matchMedia('(pointer:coarse)').matches && window.innerHeight > window.innerWidth; const fehlt = Math.max(screen.width, screen.height) - window.innerHeight; STREIF = DREH && ALSAPP && fehlt > 0 && fehlt < 80 ? fehlt : 0; const h = document.documentElement, w = IW(), t = IH(); h.style.setProperty('--vw', w / 100 + 'px'); h.style.setProperty('--vh', t / 100 + 'px'); h.style.setProperty('--streif', STREIF + 'px'); h.classList.toggle('app', DREH && ALSAPP); h.classList.toggle('dreh', DREH); h.classList.toggle('quer', w > t); h.classList.toggle('flach', w > t && t <= 560); }
+lage(); addEventListener('resize', lage);
+if (ALSAPP) { addEventListener('touchmove', e => { if (DREH && !e.target.closest?.('.sheet,#films,input')) e.preventDefault(); }, { passive: false }); addEventListener('scroll', () => scrollTo(0, 0)); } addEventListener('orientationchange', () => [120, 500].forEach(t => setTimeout(() => dispatchEvent(new Event('resize')), t)));
 </script>
 </head>
 <body>
@@ -208,7 +213,7 @@ html.flach{
 #tr::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#101a3c 20%,#d98264 25%,#8fc0ea 33%,#8fc0ea 65%,#f0a050 73%,#101a3c 80%)}
 #tr::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#101a3c 20%,#d98264 25%,#8fc0ea 33%,#8fc0ea 65%,#f0a050 73%,#101a3c 80%)}
 #tr::-webkit-slider-thumb{margin-top:-7px;box-shadow:0 0 0 3px #14170f}
-html.flach{.low{left:auto;top:0;width:min(400px,calc(56*var(--vw)));max-height:none;border-radius:18px 0 0 18px}#pre button{font-size:14px}}
+html.flach{.low{left:auto;top:0;padding-left:18px;width:calc(min(400px,calc(56*var(--vw))) + var(--sr));max-height:none;border-radius:18px 0 0 18px}#pre button{font-size:14px}}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .seg button,.wide{min-height:48px;padding:3px 6px 0;border-radius:4px;background:#ffffff1a;font-weight:600}
 .seg [aria-pressed=true],.wide[aria-pressed=true]{background:var(--y);color:var(--k);font-weight:800}

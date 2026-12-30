@@ -229,12 +229,12 @@ function auto(raw) {
   ema = lerp(ema, raw, .04); if (++frames < 110) return; const LAD = state.q === 'auto' ? LADA : [[tier, 1], [tier, .86], [tier, .74], [tier, .64]], i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; resize(); };
   if (before && ema > before.e * .93) { const j = before.i; before = null; lock = true; return to(j); } if (ema > 39 && i >= 0 && i < LAD.length - 1) { before = { e: ema, i }; to(i + 1); } else { frames = 60; before = null; }
 }
-$('keys').textContent = touch ? '' : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
+$('keys').textContent = touch ? (DREH && ALSAPP ? 'Drehsperre aus und Handy quer halten: Dann verschwindet auch die Uhrzeit.' : '') : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
 // Eigene Fotos aus dem Album mischen sich unter die Ladebilder
 function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = url(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
 (async () => {
   const go = $('go'), all = STEPS.length + 3; DB = await dbOpen(); const L = await dbDo('getAll'); if (L) shots = L.sort((a, b) => b.id - a.id); eigene(); for (let i = 0; i < STEPS.length; i++) { ladeStand(i / all); await new Promise(r => setTimeout(r, 40)); STEPS[i](); }
   ladeStand(STEPS.length / all); await new Promise(r => setTimeout(r, 40)); lifeInit(); bodyInit(); thumb();
-  pl.y = floorY(pl.x, pl.z); resize(); addEventListener('resize', resize); ladeStand((all - 1) / all); await new Promise(r => setTimeout(r, 40)); requestAnimationFrame(tick); await new Promise(r => { const t0 = Date.now(), w = () => fc > 2 || Date.now() - t0 > 15000 ? r() : setTimeout(w, 60); w(); }); $('start').classList.remove('load'); go.disabled = false; go.textContent = 'Losgehen';
+  pl.y = floorY(pl.x, pl.z); resize(); addEventListener('resize', resize); if (touch) addEventListener('resize', () => { if (!DREH) $('keys').textContent = ''; }); ladeStand((all - 1) / all); await new Promise(r => setTimeout(r, 40)); requestAnimationFrame(tick); await new Promise(r => { const t0 = Date.now(), w = () => fc > 2 || Date.now() - t0 > 15000 ? r() : setTimeout(w, 60); w(); }); $('start').classList.remove('load'); go.disabled = false; go.textContent = 'Losgehen';
   go.onclick = () => { audio(); $('start').hidden = true; $('pic').replaceChildren(); $('tip').replaceChildren(); $('hud').hidden = false; playing = true; pl.yaw = state.yaw; if (!touch) $('hint').hidden = true; else setTimeout(() => $('hint').hidden = true, 9000); };
 })().catch(e => { console.error(e); $('go').textContent = 'Dieses Gerät kann die 3D-Welt nicht laden'; });
