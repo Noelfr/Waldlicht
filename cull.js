@@ -29,6 +29,7 @@ function cull(c, zoom, force) {
   CU.x = p.x; CU.y = p.y; CU.z = p.z; CU.q.copy(c.quaternion); CU.zoom = zoom; CU.key = c.fov.toFixed(1) + c.aspect.toFixed(2); CU.changed = true;
   // etwas größeres Sichtfeld als Reserve, damit beim Drehen nichts aufploppt
   const w = CU.cam, m = Math.min(7, 5 + 2 / zoom), hf = Math.atan(Math.tan(c.fov * PI / 360) * c.aspect) * 180 / PI; w.fov = Math.min(150, c.fov + m * 2); w.aspect = Math.tan(Math.min(80, hf + m) * PI / 180) / Math.tan(w.fov * PI / 360); w.near = .1; w.far = 2700; w.quaternion.copy(c.quaternion); w.position.copy(p).add(_a.set(0, 0, 2.6).applyQuaternion(c.quaternion)); w.updateProjectionMatrix(); w.updateMatrixWorld(); w.matrixWorldInverse.copy(w.matrixWorld).invert(); CU.fr.setFromProjectionMatrix(_m.multiplyMatrices(w.projectionMatrix, w.matrixWorldInverse));
+  CU.cos = Math.cos(Math.min(85, hf + m + 3) * PI / 180);
   const F = CU.fr, R = QU[tier].lod, n = {}; for (const k in types) n[k] = [0, 0, 0]; let seen = 0, occ = 0; const vis = [];
   for (const C of CU.cells.values()) {
     CS.center.set(C.x, C.y, C.z); CS.radius = C.r; if (!F.intersectsSphere(CS)) continue; const cd = Math.hypot(C.x - p.x, C.z - p.z); if (cd > 110 && !pl.up && hidden(p.x, p.y, p.z, C, cd)) { occ += C.L.length; continue; } C.d = cd; vis.push(C);
@@ -49,8 +50,8 @@ function cull(c, zoom, force) {
 }
 // Gras und Blumen: nur Büschel im Sichtfeld an die Grafikkarte schicken
 function turf(o, p, F, R, thin) {
-  const g = o.geometry, M = o.userData.M, a = g.attributes.aO, A = a.array, N0 = Math.min(M.length / 4, o.userData.n || 1e9), D = 2 * R, RI = turf.r = turf.r || [[], [], [], []]; let n = 0; for (const q of RI) q.length = 0;
-  for (let i = 0; i < N0; i++) { const k = i * 4, wx0 = ((M[k] * D - p.x + R) % D + D) % D - R, wz = ((M[k + 1] * D - p.z + R) % D + D) % D - R, d = wx0 * wx0 + wz * wz; if (d > R * R || thin && d > 460 && i & 1) continue; const x = wx0 + p.x, z = wz + p.z; CS.center.set(x, hAt(x, z) + .2, z); CS.radius = .75; if (F.intersectsSphere(CS)) RI[d < 30 ? 0 : d < 140 ? 1 : d < 460 ? 2 : 3].push(k); }
+  const g = o.geometry, M = o.userData.M, a = g.attributes.aO, A = a.array, fw = _b.set(0, 0, -1).applyQuaternion(cam.quaternion), fl = Math.hypot(fw.x, fw.z), fx = fw.x / fl, fz = fw.z / fl, flat = Math.abs(fw.y) < .55, sp = CU.cos, N0 = Math.min(M.length / 4, o.userData.n || 1e9), D = 2 * R, RI = turf.r = turf.r || [[], [], [], []]; let n = 0; for (const q of RI) q.length = 0;
+  for (let i = 0; i < N0; i++) { const k = i * 4, wx0 = ((M[k] * D - p.x + R) % D + D) % D - R, wz = ((M[k + 1] * D - p.z + R) % D + D) % D - R, d = wx0 * wx0 + wz * wz; if (d > R * R || thin && d > 460 && i & 1) continue; if (flat && d > 16 && wx0 * fx + wz * fz < Math.sqrt(d) * sp - 3.5) continue; const x = wx0 + p.x, z = wz + p.z; CS.center.set(x, hAt(x, z) + .2, z); CS.radius = .75; if (F.intersectsSphere(CS)) RI[d < 30 ? 0 : d < 140 ? 1 : d < 460 ? 2 : 3].push(k); }
   for (let q = 0; q < 4; q++) for (const k of RI[q]) { const j = n++ * 4; A[j] = M[k]; A[j + 1] = M[k + 1]; A[j + 2] = M[k + 2] * (thin && q > 2 ? 1.12 : 1); A[j + 3] = M[k + 3]; }
   g.instanceCount = n; a.updateRange.count = n * 4; a.needsUpdate = true; o.userData.v = n > 0;
 }
