@@ -33,7 +33,7 @@ const post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uni
   float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453)-.5;c+=n*(.008+uG);gl_FragColor=vec4(c,1.);}` });
 const pScene = new THREE.Scene(), pCam = new THREE.Camera(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; pScene.add(m); }
 let LODt = 0, main = null, VW = 1, VH = 1, tier = state.q === 'auto' ? (touch ? 'mittel' : 'hoch') : state.q; const fr = { x: 0, y: 0, w: 1, h: 1 }; G.sc = 1; G.pr = 1;
-function resize() { VW = innerWidth; VH = innerHeight; layout(); build(); }
+function resize() { VW = IW(); VH = IH(); layout(); build(); }
 function build() {
   const Q = QU[tier], on = ph.on, w = on ? fr.w : VW, h = on ? fr.h : VH; let pr = Math.min(devicePixelRatio || 1, Q.pr) * G.sc; if (on) pr = Math.min(devicePixelRatio || 1, 2.5, pr * Math.sqrt(Math.min(3, VW * VH / (w * h)))); G.pr = pr; G.vh = h;
   rn.setPixelRatio(pr); rn.setSize(w, h, false); Object.assign(cv.style, on ? { left: fr.x + 'px', top: fr.y + 'px', width: w + 'px', height: h + 'px' } : { left: 0, top: 0, width: '100%', height: '100%' });
@@ -43,7 +43,7 @@ function build() {
 const wide = () => VW > VH && VH <= 560;
 function layout() {
   if (!ph.on) return; if (!ph.own) { ph.asp = VW > VH ? 0 : 1; $('asp').textContent = ASP[ph.asp][0]; } const a = ASP[ph.asp][1], cs = getComputedStyle(document.documentElement), L = wide(); let x0, x1, y0, y1;
-  if (L) { const m = Math.max($('vtop').getBoundingClientRect().right, VW - $('tabs').getBoundingClientRect().left) + 4; x0 = m; x1 = VW - m; y0 = Math.max(8, $('vtop').getBoundingClientRect().top); y1 = VH - 8; } else { x0 = 0; x1 = VW; y0 = $('vtop').getBoundingClientRect().bottom + 8; y1 = $('pan').getBoundingClientRect().top; }
+  if (L) { const m = Math.max(RB($('vtop')).right, VW - RB($('tabs')).left) + 4; x0 = m; x1 = VW - m; y0 = Math.max(8, RB($('vtop')).top); y1 = VH - 8; } else { x0 = 0; x1 = VW; y0 = RB($('vtop')).bottom + 8; y1 = RB($('pan')).top; }
   let w = x1 - x0, h = y1 - y0; w / h > a ? w = h * a : h = w / a; w = Math.round(w); h = Math.round(h); Object.assign(fr, { w, h, x: Math.round((x0 + x1 - w) / 2), y: Math.round((y0 + y1 - h) / 2) }); Object.assign($('fr').style, { left: fr.x + 'px', top: fr.y + 'px', width: w + 'px', height: h + 'px' });
   $('af').style.left = ph.fx * 100 + '%'; $('af').style.top = ph.fy * 100 + '%';
 }
@@ -99,17 +99,17 @@ const jump = () => { if (pl.ground && !pl.up) { SFX.sprung(); pl.vy = 4.3; pl.y 
 const duck = () => { SFX.hocke(); pl.duck = !pl.duck; for (const b of [$('bDuck'), $('vduck')]) { b.setAttribute('aria-pressed', pl.duck); b.style.background = pl.duck ? 'var(--w)' : ''; b.style.color = pl.duck ? 'var(--k)' : ''; } };
 pad.addEventListener('pointerdown', e => {
   if (!playing || open) return; try { pad.setPointerCapture(e.pointerId); } catch { } audio();
-  if (e.pointerType !== 'mouse' && e.clientX < VW * .42 && stick.id === null && (!ph.on || e.clientY > fr.y + fr.h * .3)) { stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = ''; }
-  else if (lk.id === null) { lk.id = e.pointerId; lk.x = e.clientX; lk.y = e.clientY; }
-  if (e.pointerId === stick.id || e.pointerId === lk.id) { const o = e.pointerId === stick.id ? stick : lk; o.t0 = performance.now(); o.sx = e.clientX; o.sy = e.clientY; }
+  if (e.pointerType !== 'mouse' && PX(e) < VW * .42 && stick.id === null && (!ph.on || PY(e) > fr.y + fr.h * .3)) { stick.id = e.pointerId; stick.x = PX(e); stick.y = PY(e); const s = $('stick'); s.hidden = false; s.style.left = PX(e) + 'px'; s.style.top = PY(e) + 'px'; s.firstChild.style.transform = ''; }
+  else if (lk.id === null) { lk.id = e.pointerId; lk.x = PX(e); lk.y = PY(e); }
+  if (e.pointerId === stick.id || e.pointerId === lk.id) { const o = e.pointerId === stick.id ? stick : lk; o.t0 = performance.now(); o.sx = PX(e); o.sy = PY(e); }
 });
 pad.addEventListener('pointermove', e => {
-  if (e.pointerId === stick.id) { let dx = (e.clientX - stick.x) / 52, dy = (e.clientY - stick.y) / 52, m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } if (m < .12) dx = dy = 0; stick.dx = dx; stick.dy = dy; $('stick').firstChild.style.transform = `translate(${dx * 44}px,${dy * 44}px)`; if (m > .5) $('hint').hidden = true; }
-  else if (e.pointerId === lk.id) { const k = ph.on ? cam.fov * PI / 180 / fr.h * 1.15 : .0052; pl.yaw -= (e.clientX - lk.x) * k; pl.pitch = clamp(pl.pitch - (e.clientY - lk.y) * k, -1.5, 1.5); lk.x = e.clientX; lk.y = e.clientY; }
+  if (e.pointerId === stick.id) { let dx = (PX(e) - stick.x) / 52, dy = (PY(e) - stick.y) / 52, m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } if (m < .12) dx = dy = 0; stick.dx = dx; stick.dy = dy; $('stick').firstChild.style.transform = `translate(${dx * 44}px,${dy * 44}px)`; if (m > .5) $('hint').hidden = true; }
+  else if (e.pointerId === lk.id) { const k = ph.on ? cam.fov * PI / 180 / fr.h * 1.15 : .0052; pl.yaw -= (PX(e) - lk.x) * k; pl.pitch = clamp(pl.pitch - (PY(e) - lk.y) * k, -1.5, 1.5); lk.x = PX(e); lk.y = PY(e); }
 });
 const up = e => {
   const o = e.pointerId === stick.id ? stick : e.pointerId === lk.id ? lk : null; if (!o) return;
-  if (ph.on && performance.now() - o.t0 < 280 && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) < 9) { const x = (e.clientX - fr.x) / fr.w, y = (e.clientY - fr.y) / fr.h; if (x > 0 && x < 1 && y > 0 && y < 1) { ph.fx = clamp(x, .03, .97); ph.fy = clamp(y, .03, .97); layout(); SFX.fokus(); if (!ph.N) { ph.tab === 'blende' || toast('Schärfepunkt gesetzt. Öffne die Blende für Unschärfe.'); } } }
+  if (ph.on && performance.now() - o.t0 < 280 && Math.hypot(PX(e) - o.sx, PY(e) - o.sy) < 9) { const x = (PX(e) - fr.x) / fr.w, y = (PY(e) - fr.y) / fr.h; if (x > 0 && x < 1 && y > 0 && y < 1) { ph.fx = clamp(x, .03, .97); ph.fy = clamp(y, .03, .97); layout(); SFX.fokus(); if (!ph.N) { ph.tab === 'blende' || toast('Schärfepunkt gesetzt. Öffne die Blende für Unschärfe.'); } } }
   o.id = null; if (o === stick) { stick.dx = stick.dy = 0; $('stick').hidden = true; }
 };
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
@@ -191,23 +191,23 @@ function mapBase() {
   c.fillStyle = '#8a4a34'; for (const q of rects) { c.save(); c.translate(MX(q.x), MX(q.z)); c.rotate(-Math.atan2(q.s, q.c)); c.fillRect(-q.hw * 1.65, -q.hd * 1.65, q.hw * 3.3, q.hd * 3.3); c.restore(); }
   const L = (P, w, s, d = []) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(MX(p.x), MX(p.z)) : c.moveTo(MX(p.x), MX(p.z))); c.lineWidth = w; c.strokeStyle = s; c.setLineDash(d); c.stroke(); }; paths.forEach(p => L(p, 6, '#7c5233', [15, 12])); roads.forEach(r => L(r.P, 19, '#4c4a42')); roads.forEach(r => L(r.P, 13, '#fffbe9'));
 }
-const mFit = () => Math.max(Math.min(innerWidth, innerHeight) / 1100, Math.max(innerWidth, innerHeight) / 1240);
-function mapOpen() { if (!mapBg) mapBase(); mv.s = Math.max(mFit(), Math.min(innerWidth / 640, innerHeight / 420)); mv.x = pl.x * .7; mv.z = pl.z * .7; drawMap(); }
-const mXY = (x, z) => [innerWidth / 2 + (x - mv.x) * mv.s, innerHeight / 2 + (z - mv.z) * mv.s];
+const mFit = () => Math.max(Math.min(IW(), IH()) / 1100, Math.max(IW(), IH()) / 1240);
+function mapOpen() { if (!mapBg) mapBase(); mv.s = Math.max(mFit(), Math.min(IW() / 640, IH() / 420)); mv.x = pl.x * .7; mv.z = pl.z * .7; drawMap(); }
+const mXY = (x, z) => [IW() / 2 + (x - mv.x) * mv.s, IH() / 2 + (z - mv.z) * mv.s];
 function drawMap() {
-  const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 3), C = $('mapc'); if (C.width !== Math.round(W * d) || C.height !== Math.round(H * d)) { C.width = Math.round(W * d); C.height = Math.round(H * d); } const g = C.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const W = IW(), H = IH(), d = Math.min(devicePixelRatio || 1, 3), C = $('mapc'); if (C.width !== Math.round(W * d) || C.height !== Math.round(H * d)) { C.width = Math.round(W * d); C.height = Math.round(H * d); } const g = C.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
   mv.s = clamp(mv.s, mFit(), 4); const lx = Math.max(0, 620 - W / 2 / mv.s), lz = Math.max(0, 620 - H / 2 / mv.s); mv.x = clamp(mv.x, -lx, lx); mv.z = clamp(mv.z, -lz, lz); g.fillStyle = '#8fae6c'; g.fillRect(0, 0, W, H); const o = mXY(-620, -620); g.imageSmoothingQuality = 'high'; g.drawImage(mapBg, o[0], o[1], 1240 * mv.s, 1240 * mv.s);
   g.font = '800 16px Overpass,sans-serif'; g.lineJoin = 'round'; for (const p of PLACES) { const [x, y] = mXY(p.x, p.z); g.beginPath(); g.arc(x, y, 10, 0, 7); g.fillStyle = '#ffd21f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#14170f'; g.stroke(); g.textAlign = p.r ? 'left' : p.l ? 'right' : 'center'; const a = x + (p.r ? 16 : p.l ? -16 : 0), b = y + (p.r || p.l ? 6 : p.b ? 28 : -16); g.lineWidth = 4; g.strokeStyle = '#fffbe9'; g.strokeText(p.n, a, b); g.fillStyle = '#14170f'; g.fillText(p.n, a, b); }
   const [px, py] = mXY(pl.x, pl.z); g.save(); g.translate(px, py); g.rotate(-pl.yaw); g.beginPath(); g.moveTo(0, -17); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fillStyle = '#c8261b'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); g.restore();
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !/^(shot|cam|vx|bJump|bDuck|vduck|bMap|bSky|bSet|bAlb|thumb|save|go)$/.test(b.id) && !b.classList.contains('x')) SFX.tap(); }, true);
-function mZoom(f, x = innerWidth / 2, y = innerHeight / 2) { const wx0 = mv.x + (x - innerWidth / 2) / mv.s, wz = mv.z + (y - innerHeight / 2) / mv.s; mv.s = clamp(mv.s * f, mFit(), 4); mv.x = wx0 - (x - innerWidth / 2) / mv.s; mv.z = wz - (y - innerHeight / 2) / mv.s; drawMap(); }
+function mZoom(f, x = IW() / 2, y = IH() / 2) { const wx0 = mv.x + (x - IW() / 2) / mv.s, wz = mv.z + (y - IH() / 2) / mv.s; mv.s = clamp(mv.s * f, mFit(), 4); mv.x = wx0 - (x - IW() / 2) / mv.s; mv.z = wz - (y - IH() / 2) / mv.s; drawMap(); }
 $('mi').onclick = () => mZoom(1.5); $('mo').onclick = () => mZoom(1 / 1.5);
 { const C = $('mapc'), dist = () => { const [a, b] = [...mp.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  C.onpointerdown = e => { try { C.setPointerCapture(e.pointerId); } catch { } mp.set(e.pointerId, { x: e.clientX, y: e.clientY }); mTap = mp.size === 1 ? { x: e.clientX, y: e.clientY } : null; if (mp.size === 2) mD = dist(); };
-  C.onpointermove = e => { const p = mp.get(e.pointerId); if (!p) return; if (mTap && Math.hypot(e.clientX - mTap.x, e.clientY - mTap.y) > 9) mTap = null; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (mp.size === 2) { mv.x -= dx / 2 / mv.s; mv.z -= dy / 2 / mv.s; const [a, b] = [...mp.values()], n = dist(); mZoom(n / Math.max(mD, 1), (a.x + b.x) / 2, (a.y + b.y) / 2); mD = n; } else if (!mTap) { mv.x -= dx / mv.s; mv.z -= dy / mv.s; drawMap(); } };
-  C.onpointerup = C.onpointercancel = e => { mp.delete(e.pointerId); if (!mTap || e.type !== 'pointerup') return; let b = null, bd = 44; for (const p of PLACES) { const [x, y] = mXY(p.x, p.z), d = Math.min(Math.hypot(x - e.clientX, y - e.clientY), Math.hypot(x + (p.r ? 50 : p.l ? -50 : 0) - e.clientX, y + (p.r || p.l ? 0 : p.b ? 24 : -22) - e.clientY)); if (d < bd) { bd = d; b = p; } } mTap = null; if (b) { go(b); closeSheet(); SFX.reise(); toast(b.n); } };
-  C.addEventListener('wheel', e => { e.preventDefault(); mZoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false }); addEventListener('resize', () => open === 'map' && drawMap()); }
+  C.onpointerdown = e => { try { C.setPointerCapture(e.pointerId); } catch { } mp.set(e.pointerId, { x: PX(e), y: PY(e) }); mTap = mp.size === 1 ? { x: PX(e), y: PY(e) } : null; if (mp.size === 2) mD = dist(); };
+  C.onpointermove = e => { const p = mp.get(e.pointerId); if (!p) return; if (mTap && Math.hypot(PX(e) - mTap.x, PY(e) - mTap.y) > 9) mTap = null; const dx = PX(e) - p.x, dy = PY(e) - p.y; p.x = PX(e); p.y = PY(e); if (mp.size === 2) { mv.x -= dx / 2 / mv.s; mv.z -= dy / 2 / mv.s; const [a, b] = [...mp.values()], n = dist(); mZoom(n / Math.max(mD, 1), (a.x + b.x) / 2, (a.y + b.y) / 2); mD = n; } else if (!mTap) { mv.x -= dx / mv.s; mv.z -= dy / mv.s; drawMap(); } };
+  C.onpointerup = C.onpointercancel = e => { mp.delete(e.pointerId); if (!mTap || e.type !== 'pointerup') return; let b = null, bd = 44; for (const p of PLACES) { const [x, y] = mXY(p.x, p.z), d = Math.min(Math.hypot(x - PX(e), y - PY(e)), Math.hypot(x + (p.r ? 50 : p.l ? -50 : 0) - PX(e), y + (p.r || p.l ? 0 : p.b ? 24 : -22) - PY(e))); if (d < bd) { bd = d; b = p; } } mTap = null; if (b) { go(b); closeSheet(); SFX.reise(); toast(b.n); } };
+  C.addEventListener('wheel', e => { e.preventDefault(); mZoom(Math.exp(-e.deltaY * .0015), PX(e), PY(e)); }, { passive: false }); addEventListener('resize', () => open === 'map' && drawMap()); }
 function go(p) { pl.up = false; pl.x = p.x; pl.z = p.z; push(); pl.y = floorY(pl.x, pl.z); pl.vy = 0; const T = { Dorf: [180, -122], Bootssteg: [-130, 100], Windmühle: [152, 120], Steinkreis: [62, -262], Waldhütte: [-452, -142], Aussichtsturm: [262, 96], Südhügel: [-20, 200], Lichtung: [-60, 48] }[p.n]; if (T) pl.yaw = Math.atan2(-(T[0] - pl.x), -(T[1] - pl.z)); pl.pitch = .02; LODt = 0; }
 $('use').onclick = () => { if (pl.up) { pl.up = false; pl.x = TOWER.x; pl.z = TOWER.z + 4; pl.y = floorY(pl.x, pl.z); } else { pl.up = true; pl.x = TOWER.x - 1.4; pl.z = TOWER.z + .6; pl.y = TOWER.y; pl.vy = 0; pl.yaw = 1.75; pl.pitch = -.1; } LODt = 0; };
 const saveS = () => { Object.assign(state, { x: pl.up ? TOWER.x : pl.x, z: pl.up ? TOWER.z + 4 : pl.z, yaw: pl.yaw, pitch: pl.pitch }); LS.set('s', state); };
@@ -229,7 +229,7 @@ function auto(raw) {
   ema = lerp(ema, raw, .04); if (++frames < 110) return; const LAD = state.q === 'auto' ? LADA : [[tier, 1], [tier, .86], [tier, .74], [tier, .64]], i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; resize(); };
   if (before && ema > before.e * .93) { const j = before.i; before = null; lock = true; return to(j); } if (ema > 39 && i >= 0 && i < LAD.length - 1) { before = { e: ema, i }; to(i + 1); } else { frames = 60; before = null; }
 }
-$('keys').textContent = touch ? 'Am schönsten im Querformat.' : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
+$('keys').textContent = touch ? '' : 'WASD laufen, Umschalt halten zum Rennen, Leertaste springen, C hocken, E Kamera, ziehen zum Umsehen';
 // Eigene Fotos aus dem Album mischen sich unter die Ladebilder
 function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = url(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
 (async () => {

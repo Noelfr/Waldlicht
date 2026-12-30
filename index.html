@@ -26,9 +26,19 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 [hidden]{display:none!important}
+html.dreh{--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
+html.dreh body{position:fixed;left:0;top:0;width:calc(100*var(--vw));height:calc(100*var(--vh));transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+html.dreh .sheet,html.dreh #films{touch-action:pan-x pan-y}
 #c{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#pad{position:fixed;inset:0;touch-action:none}#pad.p{background:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// Immer quer: Hält jemand das Handy hochkant, wird das ganze Spiel um 90 Grad gedreht. Alle Maße und Berührungen laufen über diese Helfer.
+let DREH = false; const IW = () => DREH ? window.innerHeight : window.innerWidth, IH = () => DREH ? window.innerWidth : window.innerHeight, PX = e => DREH ? e.clientY : e.clientX, PY = e => DREH ? window.innerWidth - e.clientX : e.clientY;
+const RB = el => { const r = el.getBoundingClientRect(), W = window.innerWidth; return DREH ? { left: r.top, right: r.bottom, top: W - r.right, bottom: W - r.left, width: r.height, height: r.width } : r; };
+function lage() { DREH = matchMedia('(pointer:coarse)').matches && window.innerHeight > window.innerWidth; const h = document.documentElement, w = IW(), t = IH(); h.style.setProperty('--vw', w / 100 + 'px'); h.style.setProperty('--vh', t / 100 + 'px'); h.classList.toggle('dreh', DREH); h.classList.toggle('quer', w > t); h.classList.toggle('flach', w > t && t <= 560); }
+lage(); addEventListener('resize', lage); addEventListener('orientationchange', () => [120, 500].forEach(t => setTimeout(() => dispatchEvent(new Event('resize')), t)));
+</script>
 </head>
 <body>
 <canvas id="c" aria-label="Spielwelt"></canvas><div id="pad"></div>
@@ -37,7 +47,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #start{position:fixed;inset:0;overflow:hidden;display:grid;grid-template:"pic" minmax(0,1fr) "txt" auto "tip" 132px/minmax(0,1fr);gap:14px;padding:calc(14px + var(--st)) max(20px,var(--sr)) calc(12px + var(--sb)) max(20px,var(--sl));background:linear-gradient(#10180f55,#10180fd9 70%);z-index:15}
 #start.load{background:var(--g)}
 #txt{grid-area:txt}
-#start h1{font-size:clamp(46px,13vw,96px);font-weight:900;line-height:.95;letter-spacing:-.03em;margin:0 0 8px}
+#start h1{font-size:clamp(46px,calc(13*var(--vw)),96px);font-weight:900;line-height:.95;letter-spacing:-.03em;margin:0 0 8px}
 #start #sub{margin:0 0 12px;max-width:30em;text-wrap:pretty}
 #go{background:var(--y);color:var(--k);font-weight:800;font-size:18px;min-height:54px;padding:4px 42px 0 22px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%);font-variant-numeric:tabular-nums}
 #go:disabled{background:#4d5a45;color:var(--w)}
@@ -46,18 +56,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #spur svg{width:15px;height:20px;fill:#5b6952;transform:rotate(82deg) translateX(-4px)}#spur svg:nth-child(even){transform:rotate(98deg) translateX(4px)}#spur .an{fill:var(--y)}
 /* Fotoabzüge fallen ins Bild */
 #pic{grid-area:pic;position:relative}
-#pic figure{--b:min(52vw,38vh,320px);position:absolute;left:var(--x);top:var(--o);width:var(--b);margin:0 0 0 calc(var(--b)/-2);padding:7px 7px 0;background:#f8f5ea;border-radius:2px;box-shadow:0 8px 22px #0007;opacity:0;animation:fall calc(var(--n)*2.4s) var(--d) infinite both;will-change:transform}
+#pic figure{--b:min(calc(52*var(--vw)),calc(38*var(--vh)),320px);position:absolute;left:var(--x);top:var(--o);width:var(--b);margin:0 0 0 calc(var(--b)/-2);padding:7px 7px 0;background:#f8f5ea;border-radius:2px;box-shadow:0 8px 22px #0007;opacity:0;animation:fall calc(var(--n)*2.4s) var(--d) infinite both;will-change:transform}
 #pic img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#cfcab8}
 #pic figcaption{font:19px/30px "Patrick Hand","Bradley Hand",cursive;color:#2a2c22;text-align:center;white-space:nowrap;overflow:hidden}
-@keyframes fall{0%{opacity:0;transform:translateY(-70vh) rotate(calc(var(--r)*-4))}1%{opacity:1}4.5%{opacity:1;transform:translateY(0) rotate(var(--r))}31%{opacity:1;transform:translateY(0) rotate(var(--r))}35%,100%{opacity:0;transform:translateY(12px) rotate(calc(var(--r)*1.4)) scale(.96)}}
+@keyframes fall{0%{opacity:0;transform:translateY(calc(-70*var(--vh))) rotate(calc(var(--r)*-4))}1%{opacity:1}4.5%{opacity:1;transform:translateY(0) rotate(var(--r))}31%{opacity:1;transform:translateY(0) rotate(var(--r))}35%,100%{opacity:0;transform:translateY(12px) rotate(calc(var(--r)*1.4)) scale(.96)}}
 /* Tipps auf Herbstblättern */
 #tip{grid-area:tip;position:relative}
 .bl{position:absolute;left:50%;top:0;width:min(410px,100%);height:130px;margin-left:calc(min(410px,100%)/-2);opacity:0;animation:wind calc(var(--n)*6s) var(--d) infinite both;will-change:transform}
 .bl svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 8px #0006)}
 .bl p{position:absolute;inset:0 15% 0 14%;margin:0;display:grid;place-content:center;text-align:center;font:19px/1.16 "Patrick Hand","Bradley Hand",cursive;color:#231405;text-wrap:balance}
-@keyframes wind{0%{opacity:0;transform:translate(-46vw,-46vh) rotate(-70deg)}.8%{opacity:1}2.4%{transform:translate(16vw,-22vh) rotate(24deg)}4%{transform:translate(-5vw,-5vh) rotate(-9deg)}5.4%{opacity:1;transform:rotate(-2deg)}7.6%{transform:rotate(1.2deg)}9.6%{opacity:1;transform:rotate(-1.5deg)}11.4%,100%{opacity:0;transform:translate(70vw,-14vh) rotate(60deg)}}
+@keyframes wind{0%{opacity:0;transform:translate(calc(-46*var(--vw)),calc(-46*var(--vh))) rotate(-70deg)}.8%{opacity:1}2.4%{transform:translate(calc(16*var(--vw)),calc(-22*var(--vh))) rotate(24deg)}4%{transform:translate(calc(-5*var(--vw)),calc(-5*var(--vh))) rotate(-9deg)}5.4%{opacity:1;transform:rotate(-2deg)}7.6%{transform:rotate(1.2deg)}9.6%{opacity:1;transform:rotate(-1.5deg)}11.4%,100%{opacity:0;transform:translate(calc(70*var(--vw)),calc(-14*var(--vh))) rotate(60deg)}}
 #start claude-share{position:absolute;top:calc(12px + var(--st));right:16px;z-index:2}
-@media (orientation:landscape){#start{grid-template:"txt pic" minmax(0,1fr) "txt tip" 118px/minmax(0,.8fr) minmax(0,1fr);gap:6px 22px}#txt{align-self:end;padding-bottom:6px}#start h1{font-size:clamp(46px,8vw,96px)}#pic figure{--b:min(21vw,calc(100vh - 168px),330px)}.bl{height:118px}
+html.quer{#start{grid-template:"txt pic" minmax(0,1fr) "txt tip" 118px/minmax(0,.8fr) minmax(0,1fr);gap:6px 22px}#txt{align-self:end;padding-bottom:6px}#start h1{font-size:clamp(46px,calc(8*var(--vw)),96px)}#pic figure{--b:min(calc(21*var(--vw)),calc(calc(100*var(--vh)) - 168px),330px)}.bl{height:118px}
  #pic figcaption{line-height:24px;font-size:16px}}
 @media (prefers-reduced-motion:reduce){#pic figure:nth-child(-n+3){opacity:1;transform:rotate(var(--r))}.bl:first-child{opacity:1}}
 </style>
@@ -101,7 +111,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border:2px solid #fff8;border-radius:50%;pointer-events:none;background:#0002}
 #stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fffc}
 #hint{position:fixed;left:max(24px,var(--sl));bottom:calc(40px + var(--sb));width:150px;font-weight:600;font-size:15px;text-shadow:0 1px 4px #000a;pointer-events:none}
-#toast{position:fixed;left:50%;top:calc(76px + var(--st));transform:translateX(-50%);background:var(--y);color:var(--k);font-weight:800;padding:11px 18px 8px;border-radius:4px;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;z-index:30}
+#toast{position:fixed;left:50%;top:calc(76px + var(--st));transform:translateX(-50%);background:var(--y);color:var(--k);font-weight:800;padding:11px 18px 8px;border-radius:4px;max-width:calc(calc(100*var(--vw)) - 32px);text-align:center;pointer-events:none;z-index:30}
 </style>
 <div id="hud" hidden>
   <div id="top">
@@ -151,7 +161,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 #shot{width:76px;height:76px;border-radius:50%;background:var(--w);box-shadow:inset 0 0 0 5px var(--w),inset 0 0 0 8px var(--k)}
 #shot:active{background:var(--y)}
 #thumb{width:52px;height:52px;border-radius:6px;background:#ffffff1f center/cover;border:2px solid #fff9}
-@media (orientation:landscape) and (max-height:560px){
+html.flach{
  #vtop{left:max(12px,var(--sl));right:auto;width:112px;top:calc(8px + var(--st));display:grid;gap:8px;justify-items:start}
  #vtop span{order:3;text-align:left;font-size:15px;line-height:1.25}
  #pan{inset:0;max-width:none;margin:0;padding:0;display:block;pointer-events:none}
@@ -161,7 +171,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
  #shot{position:absolute;right:calc(max(10px,var(--sr)) + 14px);bottom:calc(14px + var(--sb));width:84px;height:84px}
  #thumb{position:absolute;left:max(12px,var(--sl));bottom:calc(14px + var(--sb))}
  #vduck{position:absolute;left:calc(max(12px,var(--sl)) + 62px);bottom:calc(16px + var(--sb))}
- #dial{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:min(400px,calc(100vw - 300px));background:#14170fcc;border-radius:24px;padding:0 16px;height:48px}
+ #dial{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);width:min(400px,calc(calc(100*var(--vw)) - 300px));background:#14170fcc;border-radius:24px;padding:0 16px;height:48px}
  #dial.off{display:none}#films{border-radius:22px}#dial:has(#films:not([hidden])){padding:0 4px}
  #act{bottom:calc(12px + var(--sb))} #hud #use{bottom:calc(24px + var(--sb))}
 }
@@ -198,7 +208,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 #tr::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#101a3c 20%,#d98264 25%,#8fc0ea 33%,#8fc0ea 65%,#f0a050 73%,#101a3c 80%)}
 #tr::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#101a3c 20%,#d98264 25%,#8fc0ea 33%,#8fc0ea 65%,#f0a050 73%,#101a3c 80%)}
 #tr::-webkit-slider-thumb{margin-top:-7px;box-shadow:0 0 0 3px #14170f}
-@media (orientation:landscape) and (max-height:560px){.low{left:auto;top:0;width:min(400px,56vw);max-height:none;border-radius:18px 0 0 18px}#pre button{font-size:14px}}
+html.flach{.low{left:auto;top:0;width:min(400px,calc(56*var(--vw)));max-height:none;border-radius:18px 0 0 18px}#pre button{font-size:14px}}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .seg button,.wide{min-height:48px;padding:3px 6px 0;border-radius:4px;background:#ffffff1a;font-weight:600}
 .seg [aria-pressed=true],.wide[aria-pressed=true]{background:var(--y);color:var(--k);font-weight:800}
@@ -215,7 +225,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 #one{background:#0b0d09;display:flex;flex-direction:column;z-index:21;overflow:hidden}
 #one img{flex:1;min-height:0;width:100%;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #one p{text-align:center;margin:10px auto}
-@media (orientation:landscape) and (max-height:560px){#one{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:1fr auto auto 1fr;gap:4px 14px;padding-block:calc(8px + var(--st)) calc(8px + var(--sb))}#one[hidden]{display:none}#one img{grid-row:1/5;height:100%;width:100%}#one #cap{grid-row:1;align-self:end}#one .row{flex-direction:column}#one #how{grid-row:3;margin:4px 0}#one .row{grid-row:2}}
+html.flach{#one{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:1fr auto auto 1fr;gap:4px 14px;padding-block:calc(8px + var(--st)) calc(8px + var(--sb))}#one[hidden]{display:none}#one img{grid-row:1/5;height:100%;width:100%}#one #cap{grid-row:1;align-self:end}#one .row{flex-direction:column}#one #how{grid-row:3;margin:4px 0}#one .row{grid-row:2}}
 #one .row{justify-content:center}#save{background:var(--y);color:var(--k);font-weight:800}
 </style>
 <section id="sky" class="sheet low" hidden>
