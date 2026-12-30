@@ -22,7 +22,7 @@ const grob = an => { for (const k in types) { const T = types[k]; T.hiL.count = 
 // Feste Objekte einsammeln, alles andere steuert sich selbst
 function cullInit() {
   const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
-  const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
+  const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, kl: o.children.filter(k => k.userData.nah), cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
 }
 function hidden(px, py, pz, C, d) { const n = Math.min(16, Math.ceil(d / 22)); for (let i = 2; i < n; i++) { const f = i / n; if (d * (1 - f) < 32) break; if (hAt(px + (C.x - px) * f, pz + (C.z - pz) * f) > py + (C.top - py) * f + 2) return true; } return false; }
 function cull(c, zoom, force) {
@@ -48,7 +48,8 @@ function cull(c, zoom, force) {
   const px = p.clone(), J = [() => { const p = px;
   for (const r of CU.rocks) { let i = 0; for (const t of r.L) { CS.center.set(t.x, t.y, t.z); CS.radius = t.s * 1.6; const d = Math.hypot(t.x - p.x, t.z - p.z) / Math.max(1, zoom); if (d < 60 + t.s * 260 && F.intersectsSphere(CS)) put(r.o, i++, t); } r.o.count = i; r.o.instanceMatrix.updateRange.count = i * 16; r.o.instanceMatrix.needsUpdate = true; }
   { const T = [], g = CU.ground.geometry, A = g.index.array; let k = 0; for (const t of CU.tiles) { CS.center.set(t.x, t.y, t.z); CS.radius = t.r; if (!F.intersectsSphere(CS)) continue; t.d = Math.hypot(t.x - p.x, t.z - p.z); if (t.d > 110 && !pl.up && hidden(p.x, p.y, p.z, t, t.d)) continue; T.push(t); } T.sort((a, b) => a.d - b.d); for (const t of T) { A.set(t.I, k); k += t.I.length; } g.setDrawRange(0, k); g.index.updateRange.count = k; g.index.needsUpdate = true; CU.nt = T.length; }
-  for (const o of CU.obj) o.v = F.intersectsSphere(o.s) && (o.s.radius > 4 || o.s.center.distanceTo(p) / Math.max(1, zoom) < 90 + o.s.radius * 90);
+  for (const o of CU.obj) { const nz = Math.max(1, zoom), e = o.s.center.distanceTo(p) / nz; for (const k of o.kl) k.visible = e < k.userData.nah; }
+  for (const o of CU.obj) o.v = (!o.o.userData.nah || o.s.center.distanceTo(p) / Math.max(1, zoom) < o.o.userData.nah) && F.intersectsSphere(o.s) && (o.s.radius > 4 || o.s.center.distanceTo(p) / Math.max(1, zoom) < 90 + o.s.radius * 90);
   }, () => { turf(grass, px, F, 34, true); for (const f of flowers.children) turf(f, px, F, 55, false); CU.stat.grass = grass.userData.sum; }];
   water.v = F.intersectsSphere(water.s); CU.stat = { trees: seen, all: TREES.length, occ, grass: grass.userData.sum }; if (force) J.forEach(f => f()); else CU.jobs = J;
 }
@@ -63,7 +64,7 @@ function turf(o, p, F, R, gras) {
 }
 // Sichtbarkeit je Durchgang: main = Sichtfeld, shadow = Schattenwerfer rundherum, far = ganze Welt grob
 function setVis(mode) {
-  const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A || (M ? o.v : o.cast && o.s.center.distanceTo(p) < 62 + o.s.radius);
+  const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A && !o.o.userData.nah || (M ? o.v : o.cast && o.s.center.distanceTo(p) < (o.o.userData.nah ? 26 : 62) + o.s.radius);
   CU.ground.visible = M; CU.groundAll.visible = A; IMP.o.visible = M && IMP.n > 0;
   for (const k in types) { const T = types[k]; T.hi.visible = M && T.hi.count > 0; T.hiL.visible = false; T.lom.visible = M && T.lom.count > 0; T.shH.visible = S && T.shH.count > 0; T.shL.visible = S && T.shL.count > 0; T.all.visible = A; }
   for (const r of CU.rocks) r.o.visible = !A && r.o.count > 0; grass.visible = M; flowers.visible = M; water.o.visible = M && water.v; sky.o.visible = M; for (const q of sky.parts) q.visible = M && q.userData.on; glow.visible = M && glow.userData.on; balloon.visible = M; birds.visible = M && birds.userData.on; flies.visible = M && flies.userData.on; body.g.visible = !A;
