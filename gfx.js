@@ -14,7 +14,7 @@
 	  #endif
 vec2 e=min(q.xy,1.-q.xy);float edge=q.z>1.?0.:smoothstep(0.,.07,min(e.x,e.y)),nr=1.,fr=1.,an=ign(gl_FragCoord.xy)*6.2832;vec2 dv=vec2(cos(an),sin(an));const mat2 GA=mat2(-.73739,.67546,-.67546,-.73739);
 	  #ifdef LITE
-	  if(edge>0.){float s=0.;for(int i=0;i<4;i++){s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)*.25)*3.2/sz,q.z);dv=GA*dv;}nr=s*.25;}
+	  if(edge>0.){float s=0.;float N=gl_FragCoord.w<.07?2.:4.;for(int i=0;i<4;i++){if(float(i)>=N)break;s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)/N)*3.2/sz,q.z);dv=GA*dv;}nr=s/N;}
 	  #else
 	  if(edge>0.){float bl=0.,bn=0.;vec2 d0=dv;for(int i=0;i<4;i++){float d=unpackRGBAToDepth(texture2D(m,q.xy+dv*sqrt((float(i)+.5)*.25)*9./sz));dv=GA*dv;if(d<q.z){bl+=d;bn+=1.;}}
 	    if(bn>0.){float pn=clamp((q.z-bl/bn)*190.,1.1,13.),s=0.,N=bn>3.5?5.:9.;dv=d0;for(int i=0;i<9;i++){if(float(i)>=N)break;s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)/N)*pn/sz,q.z);dv=GA*dv;}nr=s/N;}}
@@ -158,7 +158,7 @@ const uber = (p = {}, key = 'ub', ex = {}) => pbr({ vertexColors: true, ...p }, 
 /* ---------- Bildkette ---------- */
 const HF = THREE.HalfFloatType, G = { q: 'mittel', mb: true, farDirty: true };
 const touch0 = matchMedia('(pointer:coarse)').matches;
-const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 40, pr: 2, ms: touch0 ? 2 : 4, ao: 9, vol: 14, pom: 14, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
+const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 33, pr: 2, ms: touch0 ? 2 : 4, ao: 9, vol: 14, pom: 14, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
 const DEPTHF = `uniform sampler2D tD;uniform mat4 uIP,uIV;vec3 vp(vec2 u){float z=texture2D(tD,u).r*2.-1.;return vec3((u*2.-1.)*vec2(uIP[0][0],uIP[1][1]),-1.)/(z*uIP[2][3]+uIP[3][3]);}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
 const PU = { tD: { value: null }, tC: { value: null }, uIP: { value: new THREE.Matrix4() }, uIV: { value: new THREE.Matrix4() }, uPM: { value: new THREE.Matrix4() } };
 const fm = (u, f) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...PU, ...u }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;' + f });

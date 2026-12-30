@@ -40,7 +40,7 @@ function cull(c, zoom, force) {
   for (const C of vis) {
     for (const t of C.L) {
       const small = t.k === 'busch' || t.k === 'farn', d = Math.hypot(t.x - p.x, t.z - p.z), e = d / Math.max(1, zoom); if (t.k === 'farn' && e > 95 || t.k === 'busch' && e > 260) continue; CS.center.set(t.x, t.y + (small ? .6 : 6.5), t.z); CS.radius = small ? 1.8 : 9; if (!F.intersectsSphere(CS)) continue; seen++;
-      const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 30 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 88) put(T.lom, q[1]++, t); else impPut(t);
+      const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 30 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 76) put(T.lom, q[1]++, t); else impPut(t);
     }
   }
   for (const k in types) { done(types[k].hi, n[k][0]); done(types[k].lom, n[k][1]); } impDone();
@@ -73,6 +73,6 @@ function setVis(mode) {
 const near3 = (q, r) => { CS.center.copy(q); CS.radius = r; return CU.fr.intersectsSphere(CS); };
 // Eigener Schattendurchgang: Bäume hinter dir werfen weiter Schatten, werden aber nicht gezeichnet
 function shadowPass(r) {
-  const p = cam.position; if (CU.shDirty || !CU.sh) { CU.sh = 1; CU.shDirty = false; const hq = tier === 'hoch', n = {}; for (const k in types) n[k] = [0, 0]; const ci = Math.floor((p.x + 750) / CSZ), cj = Math.floor((p.z + 750) / CSZ); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const t of CU.cells.get((ci + a) * 100 + cj + b)?.L || []) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 66 || t.k === 'farn' && d > 20) continue; const q = n[t.k], T = types[t.k]; if (d < (hq ? 24 : 12)) { if (q[0] < 320) put(T.shH, q[0]++, t); } else if (q[1] < 320) put(T.shL, q[1]++, t); } for (const k in types) { done(types[k].shH, n[k][0]); done(types[k].shL, n[k][1]); } }
+  const p = cam.position; if (CU.shDirty || !CU.sh) { CU.sh = 1; CU.shDirty = false; const hq = tier === 'hoch', n = {}; for (const k in types) n[k] = [0, 0]; const ci = Math.floor((p.x + 750) / CSZ), cj = Math.floor((p.z + 750) / CSZ); for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) for (const t of CU.cells.get((ci + a) * 100 + cj + b)?.L || []) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 60 || t.k === 'farn' && d > 20) continue; const q = n[t.k], T = types[t.k]; if (d < (hq ? 15 : 10)) { if (q[0] < 320) put(T.shH, q[0]++, t); } else if (q[1] < 320) put(T.shL, q[1]++, t); } for (const k in types) { done(types[k].shH, n[k][0]); done(types[k].shL, n[k][1]); } }
   setVis('shadow'); r.shadowMap.needsUpdate = true; r.setRenderTarget(tinyRT); r.render(scene, nowhere); r.setRenderTarget(null); r.shadowMap.needsUpdate = false; setVis('main');
 }

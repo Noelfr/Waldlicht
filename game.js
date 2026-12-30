@@ -36,7 +36,7 @@ const post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uni
   if(uAlt>0.){vec2 q=vV;float l=smoothstep(.75,0.,length((q-vec2(1.02,.12))*vec2(1.,1.5)))*.42+smoothstep(.5,0.,length((q-vec2(-.04,.9))*vec2(1.6,1.)))*.26;c=1.-(1.-c)*(1.-l*vec3(1.,.42,.12));vec2 o=vV-.5;c*=1.-.6*smoothstep(.12,.6,dot(o,o)*1.6);c=c*vec3(1.05,1.,.88)+vec3(.02,.008,0.);}
   float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+uT)*43758.5453)-.5;c+=n*(.008+uG);gl_FragColor=vec4(c,1.);}` });
 const pScene = new THREE.Scene(), pCam = new THREE.Camera(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; pScene.add(m); }
-let LODt = 0, main = null, VW = 1, VH = 1, tier = state.q === 'auto' ? (touch ? 'mittel' : 'hoch') : state.q; const fr = { x: 0, y: 0, w: 1, h: 1 }; G.sc = 1; G.pr = 1;
+let LODt = 0, main = null, VW = 1, VH = 1, tier = state.q === 'auto' ? (touch ? 'mittel' : 'hoch') : state.q; const fr = { x: 0, y: 0, w: 1, h: 1 }; G.sc = state.q !== 'auto' && [1, .91, .83, .75, .68].includes(state.sc?.[tier]) ? state.sc[tier] : 1; G.pr = 1;
 function resize() { VW = IW(); VH = IH(); layout(); build(); }
 let sucher = null; const bau = { k: '', s: '' };
 // Zeichenfläche und Hauptbild ändern sich nur bei neuer Bildschirmgröße oder Qualität. Der Sucher zeichnet in einen Ausschnitt derselben Fläche, so bleibt nach dem Fotomodus alles wie vorher
@@ -315,9 +315,9 @@ let lock = false, before = null; const LADA = [['hoch', 1], ['hoch', .8], ['mitt
 // Bildrate-Anzeige: Bilder pro Sekunde, Rechenzeit im Code, aktuelle Auflösung
 let ruhe = 0, takt0 = 0, fpN = 0, fpT = 0, fpJ = 0; function bildrate(now, js) { fpN++; fpJ += js; if (now - fpT < 500) return; if (fpT) $('fps').textContent = `${Math.round(fpN * 1000 / (now - fpT))} FPS, ${(fpJ / fpN).toFixed(1)} ms, ${QN[tier]} ${Math.round(G.sc * 100)} %${takt0 ? ', Takt ' + Math.round(1000 / takt0) : ''}`; fpT = now; fpN = fpJ = 0; }
 // Ziel sind 60 Bilder/s: Die innere Auflösung geht in kleinen Schritten herunter, wenn es hilft, und später wieder hoch, sobald Luft ist
-const AU = { t: 0, zu: 0, w: 15000, hoch: 0 };
+const AU = { t: 0, zu: 0, w: 45000, hoch: 0 };
 function auto(raw) {
-  const now = last; ema = lerp(ema, raw, .05); if (++frames < 70) return; const LAD = state.q === 'auto' ? LADA : [1, .91, .83, .75, .68].map(s => [tier, s]), i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; AU.t = now; resize(); };
+  const now = last; ema = lerp(ema, raw, .05); if (++frames < 70) return; const LAD = state.q === 'auto' ? LADA : [1, .91, .83, .75, .68].map(s => [tier, s]), i = LAD.findIndex(l => l[0] === tier && l[1] === G.sc), to = j => { [tier, G.sc] = LAD[j]; frames = 0; AU.t = now; if (state.q !== 'auto') (state.sc = state.sc || {})[tier] = G.sc; resize(); };
   if (i < 0) return to(0); if (before) { const b = before; before = null; if (ema > b.e * .97) { AU.zu = now + AU.w; AU.w = Math.min(AU.w * 2, 240000); return to(b.i); } }
   if (ema > 18.4 && i < LAD.length - 1 && now > AU.zu) { if (AU.hoch && now - AU.hoch < 6000) AU.w = Math.min(AU.w * 2, 240000); before = { e: ema, i }; return to(i + 1); }
   if (ema < 17.2 && i > 0 && now - AU.t > AU.w) { AU.hoch = now; return to(i - 1); } frames = 35;
@@ -329,7 +329,7 @@ function menue() { los(); saveS(); SFX.auf(); leise(.35); playing = false; $('hu
 // Eigene Fotos aus dem Album mischen sich unter die Ladebilder
 function eigene() { const F = [...$('pic').children]; shots.slice(0, 3).forEach((s, i) => { const f = F[i * 2]; f.querySelector('img').src = urlK(s); f.querySelector('figcaption').textContent = 'Dein Foto Nr. ' + s.n; }); }
 (async () => {
-  const go = $('go'), all = STEPS.length + 3; DB = await dbOpen(); const L = await dbDo('getAll'); if (L) shots = L.sort((a, b) => b.id - a.id); eigene(); for (let i = 0; i < STEPS.length; i++) { ladeStand(i / all); await new Promise(r => setTimeout(r, 40)); STEPS[i](); }
+  const go = $('go'), all = STEPS.length + 3; DB = await dbOpen(); const L = await dbDo('getAll'); if (L) shots = L.sort((a, b) => b.id - a.id); eigene(); if (state.mus !== false && state.snd) musikVor(); for (let i = 0; i < STEPS.length; i++) { ladeStand(i / all); await new Promise(r => setTimeout(r, 40)); STEPS[i](); }
   ladeStand(STEPS.length / all); await new Promise(r => setTimeout(r, 40)); lifeInit(); bodyInit(); thumb();
   pl.y = floorY(pl.x, pl.z); resize(); addEventListener('resize', resize); if (touch) addEventListener('resize', () => { if (!DREH) $('keys').textContent = ''; }); ladeStand((all - 1) / all); await new Promise(r => setTimeout(r, 40)); requestAnimationFrame(tick); await new Promise(r => { const t0 = Date.now(), w = () => fc > 2 || Date.now() - t0 > 15000 ? r() : setTimeout(w, 60); w(); }); $('start').classList.remove('load'); go.disabled = false; go.textContent = 'Losgehen';
   $('bHome').onclick = menue; $('mAlb').onclick = () => sheet('alb'); $('mSet').onclick = () => sheet('set'); $('mTi').onclick = () => { SFX.auf('alb'); tischAuf(); }; $('start').addEventListener('pointerdown', () => { audio(); musik(); }); $('start').addEventListener('click', () => { audio(); musik(); });

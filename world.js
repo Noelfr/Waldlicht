@@ -78,12 +78,14 @@ function forest(x, z) {
 
 /* ---------- Materialien und Geometrie ---------- */
 const WINDV = `{vec2 q=vec2(instanceMatrix[3][0],instanceMatrix[3][2]);float k=max(0.,position.y-.8);
-      transformed.x+=uWind*(sin(uT*1.3+q.x*.13+position.y*.3)*.012*k+sin(uT*3.7+position.z*4.+q.y)*.02*min(k,1.)*aK);
-      transformed.z+=uWind*(cos(uT*1.1+q.y*.11+position.y*.2)*.01*k+cos(uT*4.3+position.x*5.)*.015*min(k,1.)*aK);}`;
-const BIEGA = `{mat3 M=mat3(instanceMatrix);float s2=dot(M[0],M[0]),sc=sqrt(s2);vec3 lp=((uBie.xyz-instanceMatrix[3].xyz)*M)/s2;float rp=length(lp.xz),R=length(transformed.xz);
-      if(aK>.5&&rp<5.&&rp>.2){float hy=(transformed.y-lp.y)*sc,w=(1.-smoothstep(3.,4.8,rp*sc))*smoothstep(-.5,.2,hy)*(1.-smoothstep(2.5,3.8,hy))*smoothstep(.25,1.1,R);
-      if(w>.001){float a=atan(transformed.z,transformed.x)-atan(lp.z,lp.x);a=mod(a+3.14159,6.28319)-3.14159;float A=min(.9/max(rp*sc,.5),1.15),g=exp(-a*a/(A*A)),d=(a<0.?-1.:1.)*A*g*w,c=cos(d),n=sin(d);transformed.xz=mat2(c,n,-n,c)*transformed.xz;transformed.y-=g*w*.12*R;}}}`;
-const BIEGB = `{mat3 M=mat3(instanceMatrix);vec3 q=M*transformed+instanceMatrix[3].xyz-uBie.xyz;float d=length(q.xz),w=(1.-smoothstep(.1,1.25,d))*smoothstep(0.,.5,transformed.y)*(1.-smoothstep(1.6,2.4,abs(q.y)));if(w>.001){vec2 n=q.xz/max(d,.06);transformed+=(vec3(n.x,-.6,n.y)*w*.8*M)/dot(M[0],M[0]);}}`;
+      transformed.x+=uWind*(sin(uT*1.3+q.x*.13+position.y*.3)*.012*k+sin(uT*3.7+position.z*4.+q.y)*.02*min(k,1.)*min(aK,1.));
+      transformed.z+=uWind*(cos(uT*1.1+q.y*.11+position.y*.2)*.01*k+cos(uT*4.3+position.x*5.)*.015*min(k,1.)*min(aK,1.));}`;
+const BIEGA = `{mat3 M=mat3(instanceMatrix);float s2=dot(M[0],M[0]),sc=sqrt(s2);vec3 lp=((uBie.xyz-instanceMatrix[3].xyz)*M)/s2;float rp=length(lp.xz)*sc,R=length(transformed.xz)*sc;
+      if(aK>.5&&rp<5.4&&rp>.15){float hy=(transformed.y-lp.y)*sc,h=smoothstep(-.6,.1,hy)*(1.-smoothstep(2.5,3.9,hy));
+      if(h>.001){float a0=(aK-1.02)/.96*6.28319-3.14159,a=aK>1.01?a0-atan(lp.z,lp.x):atan(transformed.z,transformed.x)-atan(lp.z,lp.x);a=mod(a+3.14159,6.28319)-3.14159;
+      float w=h*(1.-smoothstep(3.9,5.4,rp))*smoothstep(.1,.7,R),A=min(1.75/max(rp,.7),1.5),g=exp(-a*a/(A*A)),d=(a<0.?-1.:1.)*A*g*w,c=cos(d),n=sin(d);transformed.xz=mat2(c,n,-n,c)*transformed.xz;transformed.y-=g*w*.1*R/sc;
+      vec3 q=M*transformed+instanceMatrix[3].xyz-uBie.xyz;float e=length(q.xz),u=h*(1.-smoothstep(.0,1.35,e))*smoothstep(.1,.5,R);vec2 v=q.xz/max(e,.05);transformed+=(vec3(v.x,-.12,v.y)*u*.85*M)/s2;}}}`;
+const BIEGB = `{mat3 M=mat3(instanceMatrix);vec3 q=M*transformed+instanceMatrix[3].xyz-uBie.xyz;float d=length(q.xz),w=(1.-smoothstep(.15,1.45,d))*smoothstep(0.,.5,transformed.y)*(1.-smoothstep(1.6,2.4,abs(q.y)));if(w>.001){vec2 n=q.xz/max(d,.06);transformed+=(vec3(n.x,-.5,n.y)*w*1.05*M)/dot(M[0],M[0]);}}`;
 const matStd = uber(), matGlass = pbr({ color: 0x0c1316, roughness: .06, metalness: .1 }, { key: 'gl' });
 const matWin = new THREE.MeshStandardMaterial({ color: 0x141c20, roughness: .08, metalness: .1, emissive: 0xffa848, emissiveIntensity: 0 });
 const KIND = {}; const kd = (k, ...c) => c.forEach(h => KIND[h] = k);
@@ -104,7 +106,7 @@ function merge(parts) {
   const L = parts.map(p => { const g = p.g.index ? p.g.toNonIndexed() : p.g.clone(); g.userData.ty = p.g.type; g.userData.own = p.g.userData.own; g.userData.par = p.g.parameters; g.applyMatrix4(p.m); n += g.attributes.position.count; return g; });
   const P = new Float32Array(n * 3), Q = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n * 2), K = new Float32Array(n); let o = 0;
   L.forEach((g, i) => {
-    const k = g.attributes.position.count, gc = g.attributes.color, pa = g.attributes.position.array, na = g.attributes.normal.array, uv = g.attributes.uv; P.set(pa, o * 3); Q.set(na, o * 3); K.fill(parts[i].k, o, o + k); _c.set(parts[i].col);
+    const k = g.attributes.position.count, gc = g.attributes.color, pa = g.attributes.position.array, na = g.attributes.normal.array, uv = g.attributes.uv; P.set(pa, o * 3); Q.set(na, o * 3); K.fill(parts[i].k, o, o + k); if (g.attributes.kk) K.set(g.attributes.kk.array, o); _c.set(parts[i].col);
     const sx = e.setFromMatrixColumn(parts[i].m, 0).length(), sy = e.setFromMatrixColumn(parts[i].m, 1).length(), ty = g.userData.ty, par = g.userData.par || {}, own = g.userData.own, cy = /Cyl|Cone/.test(ty), sp = /Sphere/.test(ty), fu = cy ? 6.28 * Math.max(par.radiusTop || 0, par.radiusBottom || par.radius || 0) * sx : 6.28 * sx, fv = cy ? par.height * sy : 3.14 * sy;
     for (let j = 0; j < k; j++) {
       const q = o + j; for (let c = 0; c < 3; c++) C[q * 3 + c] = _c.toArray()[c] * (gc ? gc.array[j * gc.itemSize + (gc.itemSize > 2 ? c : 0)] : 1);
@@ -146,8 +148,8 @@ const TREES = [], types = {};
 // Laubkarten mit Atlas: quad 0 Buche, 1 Birke, 2 Fichte, 3 Farn
 function cards(L, hue) {
   for (let i = L.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[L[i], L[j]] = [L[j], L[i]]; }
-  const P = [], Q = [], C = [], T = []; for (const c of L) { const u0 = (c.q % 2) * .5 + .004, v0 = (c.q >> 1) * .5 + .004, w = .492, S = c.seg || 1; for (let i = 0; i < S; i++) { const a = i / S, b = (i + 1) / S, at = (x, y) => { const p = c.o.clone().addScaledVector(c.u, x).addScaledVector(c.v, y); p.y -= (c.dr || 0) * y * y; return p; }, V = [at(-1, a), at(1, a), at(1, b), at(-1, b)], X = [[0, 1 - a], [1, 1 - a], [1, 1 - b], [0, 1 - b]]; for (const k of [0, 1, 2, 0, 2, 3]) { P.push(V[k].x, V[k].y, V[k].z); Q.push(c.n.x, c.n.y, c.n.z); const s = c.s * lerp(c.s0 ?? 1, 1, k > 1 && k !== 0 ? b : a); C.push(s, s, s); T.push(u0 + X[k][0] * w, v0 + X[k][1] * w); } } }
-  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); G.userData.own = 1; return part(G, hue, undefined, undefined, undefined, 1);
+  const P = [], Q = [], C = [], T = [], KK = []; for (const c of L) { const kw = 1.02 + .96 * ((Math.atan2(c.o.z + c.v.z * .55, c.o.x + c.v.x * .55) + PI) / (2 * PI)); const u0 = (c.q % 2) * .5 + .004, v0 = (c.q >> 1) * .5 + .004, w = .492, S = c.seg || 1; for (let i = 0; i < S; i++) { const a = i / S, b = (i + 1) / S, at = (x, y) => { const p = c.o.clone().addScaledVector(c.u, x).addScaledVector(c.v, y); p.y -= (c.dr || 0) * y * y; return p; }, V = [at(-1, a), at(1, a), at(1, b), at(-1, b)], X = [[0, 1 - a], [1, 1 - a], [1, 1 - b], [0, 1 - b]]; for (const k of [0, 1, 2, 0, 2, 3]) { P.push(V[k].x, V[k].y, V[k].z); Q.push(c.n.x, c.n.y, c.n.z); const s = c.s * lerp(c.s0 ?? 1, 1, k > 1 && k !== 0 ? b : a); C.push(s, s, s); T.push(u0 + X[k][0] * w, v0 + X[k][1] * w); KK.push(kw); } } }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); G.setAttribute('kk', new THREE.Float32BufferAttribute(KK, 1)); G.userData.own = 1; return part(G, hue, undefined, undefined, undefined, 1);
 }
 function crownCards(B, n, size, q) {
   let cy = 0; B.forEach(b => cy += b[1] / B.length); const L = []; for (let i = 0; i < n; i++) { const b = B[i % B.length], d = new V3(rr(-1, 1), rr(-.9, 1), rr(-1, 1)).normalize(), p = d.clone().multiplyScalar(b[3] * Math.pow(rnd(), .35)); p.y *= .85; p.add(new V3(b[0], b[1], b[2]));
@@ -158,8 +160,8 @@ function spruceCards(H, R, y0, tiers, br, seg, W) {
 }
 const blob = (r, y, sy, hue, d = 1, x = 0, z = 0) => { const g = rockG(d, (a, b, c) => 1 + .2 * vn(a * 3 + r, b * 3 + c * 5)), p = g.attributes.position, c = [], u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const s = lerp(.5, 1, p.getY(i) * .5 + .5); c.push(s, s, s); u.setXY(i, .15 + .2 * Math.abs(p.getX(i) % 1), .15 + .2 * Math.abs(p.getY(i) % 1)); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return part(g, hue, [x, y, z], [0, 0, 0], [r, r * sy, r], 1); };
 const TREEO = { def: { LITE: '', NOSPEC: '' }, tex: ['bark', 'leafA', 'leafN'], vp: 'attribute vec2 aT;attribute float aK;varying vec2 vTX;varying float vK;', fp: 'varying vec2 vTX;varying float vK;', soft: 1, a2c: 1,
-  fc: `if(vK>.5){vec4 L=texture2D(t_leafN,vTX);float a=L.b;a=clamp((a-.42)/max(fwidth(a),.0001)+.5,0.,1.);if(a<.05)discard;{float dn=dot(vViewPosition,vViewPosition);if(dn<2.6&&sqrt(dn)<.5+1.05*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;}diffuseColor.a=a;float t=texture2D(t_leafA,vTX).r;diffuseColor.rgb*=.25+t*1.15;PT=tbf(-vViewPosition,normalize(vNormal),vTX);PN=vec3(L.rg*2.-1.,0.);PN.z=.9;PR=.66;SSS=.7;AOm=.75;SN*=smoothstep(.35,.7,t);}
-  else{vec4 B=texture2D(t_bark,vTX*vec2(1.,.55));diffuseColor.rgb*=.3+1.2*B.a;PT=tbf(-vViewPosition,normalize(vNormal),vTX);PN=vec3(B.rg*2.-1.,.75);PR=.94;AOm=.3+.7*B.b;}`, fn: 'normal=normalize(PT*PN);' };
+  fc: `if(vK>.5){vec4 L=texture2D(t_leafN,vTX);float a=L.b;a=clamp((a-.42)/max(fwidth(a),.0001)+.5,0.,1.);if(a<.05)discard;if(dot(vViewPosition,vViewPosition)<.17)discard;diffuseColor.a=a;float t=texture2D(t_leafA,vTX).r;diffuseColor.rgb*=.25+t*1.15;if(dot(vViewPosition,vViewPosition)<260.){PT=tbf(-vViewPosition,normalize(vNormal),vTX);PN=vec3(L.rg*2.-1.,.9);}else PN=normalize(vNormal);PR=.66;SSS=.7;AOm=.75;SN*=smoothstep(.35,.7,t);}
+  else{vec4 B=texture2D(t_bark,vTX*vec2(1.,.55));diffuseColor.rgb*=.3+1.2*B.a;if(dot(vViewPosition,vViewPosition)<900.){PT=tbf(-vViewPosition,normalize(vNormal),vTX);PN=vec3(B.rg*2.-1.,.75);}else PN=normalize(vNormal);PR=.94;AOm=.3+.7*B.b;}`, fn: 'normal=normalize(PT*PN);' };
 function buildTreeTypes() {
   const cone = (r, h, y, hue, n = 7) => part(new THREE.ConeGeometry(r, h, n, 1, true), hue, [0, y, 0], undefined, undefined, 1), tr = (pts, col, seg = 12, rg = 12) => part(loft(pts, seg, rg, null, [0, 0, 1]), col, undefined, undefined, undefined, 0);
   const trunk = (H, r, col, lean = .15) => tr([[0, -.3, 0, r * 2, r * 2], [.02, .15, 0, r * 1.35, r * 1.3], [.03, 1.1, .02, r, r], [lean, H * .55, .06, r * .72, r * .74], [lean * .6, H, 0, .035, .035]], col, 11, 11);
