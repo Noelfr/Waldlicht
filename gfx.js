@@ -16,8 +16,8 @@ vec2 e=min(q.xy,1.-q.xy);float edge=q.z>1.?0.:smoothstep(0.,.07,min(e.x,e.y)),nr
 	  #ifdef LITE
 	  if(edge>0.){float s=0.;for(int i=0;i<4;i++){float a=float(i)*2.4+an,l=sqrt((float(i)+.5)/4.)*3.2;s+=texture2DCompare(m,q.xy+vec2(cos(a),sin(a))*l/sz,q.z);}nr=s*.25;}
 	  #else
-	  if(edge>0.){float bl=0.,bn=0.;for(int i=0;i<6;i++){float a=float(i)*2.4+an,l=sqrt((float(i)+.5)/6.)*9.;float d=unpackRGBAToDepth(texture2D(m,q.xy+vec2(cos(a),sin(a))*l/sz));if(d<q.z){bl+=d;bn+=1.;}}
-	    if(bn>0.){float pn=clamp((q.z-bl/bn)*190.,1.1,13.),s=0.;for(int i=0;i<12;i++){float a=float(i)*2.4+an,l=sqrt((float(i)+.5)/12.)*pn;s+=texture2DCompare(m,q.xy+vec2(cos(a),sin(a))*l/sz,q.z);}nr=s/12.;}}
+	  if(edge>0.){float bl=0.,bn=0.;for(int i=0;i<4;i++){float a=float(i)*2.4+an,l=sqrt((float(i)+.5)/4.)*9.;float d=unpackRGBAToDepth(texture2D(m,q.xy+vec2(cos(a),sin(a))*l/sz));if(d<q.z){bl+=d;bn+=1.;}}
+	    if(bn>0.){float pn=clamp((q.z-bl/bn)*190.,1.1,13.),s=0.;for(int i=0;i<9;i++){float a=float(i)*2.4+an,l=sqrt((float(i)+.5)/9.)*pn;s+=texture2DCompare(m,q.xy+vec2(cos(a),sin(a))*l/sz,q.z);}nr=s/9.;}}
 	  #endif
 	  #ifdef FARSH
 	  if(edge<1.){vec3 f=(uShM*vec4(vWP,1.)).xyz;if(all(greaterThan(f,vec3(0.)))&&all(lessThan(f,vec3(1.)))){float s=0.;for(int i=0;i<2;i++){float a=float(i)*3.1416+an;s+=step(f.z-.0009,texture2D(uShF,f.xy+vec2(cos(a),sin(a))*.0006).r);}fr=s*.5;}}
@@ -108,6 +108,13 @@ function pbr(p, o) {
       .replace('#include <normal_fragment_begin>', (o.soft ? 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;' : '#include <normal_fragment_begin>') + '\n' + (o.fn || ''))
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
       if(SSS>0.){float bk=pow(clamp(dot(-geometryViewDir,normalize(directLight.direction+normal*.35)),0.,1.),2.5)*1.5+.35*clamp(dot(-normal,directLight.direction)+.35,0.,1.);reflectedLight.directDiffuse+=directLight.color*BRDF_Lambert(diffuseColor.rgb*vec3(1.25,1.2,.45))*bk*SSS;}`)
+      .replace('#include <lights_fragment_maps>', `#ifdef NOSPEC
+      #if defined(USE_ENVMAP)&&defined(RE_IndirectDiffuse)
+      iblIrradiance+=getIBLIrradiance(geometryNormal);radiance+=iblIrradiance*.3183;
+      #endif
+      #else
+      #include <lights_fragment_maps>
+      #endif`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=AOm;reflectedLight.indirectSpecular*=AOm*AOm;')
       .replace('#include <opaque_fragment>', o.a2c ? 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);' : '#include <opaque_fragment>');
   };
@@ -127,7 +134,8 @@ const uber = (p = {}, key = 'ub', ex = {}) => pbr({ vertexColors: true, ...p }, 
 
 /* ---------- Bildkette ---------- */
 const HF = THREE.HalfFloatType, G = { q: 'mittel', mb: true, farDirty: true };
-const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 54, pr: 2, ms: 4, ao: 12, vol: 18, pom: 14, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
+const touch0 = matchMedia('(pointer:coarse)').matches;
+const QU = { sparsam: { kl: .8, lod: 24, pr: 1.35, ms: 2, ao: 4, vol: 8, pom: 0, grass: .22, sh: 1024, ref: 320, tap: 24, half: .4 }, mittel: { kl: .84, lod: 36, pr: 1.7, ms: 2, ao: 7, vol: 14, pom: 8, grass: .5, sh: 2048, ref: 512, tap: 32, half: .5 }, hoch: { kl: .8, lod: 46, pr: 2, ms: touch0 ? 2 : 4, ao: 12, vol: 18, pom: 14, grass: 1, sh: 2048, ref: 640, tap: 48, half: .5 } };
 const DEPTHF = `uniform sampler2D tD;uniform mat4 uIP,uIV;vec3 vp(vec2 u){vec4 p=uIP*vec4(vec3(u,texture2D(tD,u).r)*2.-1.,1.);return p.xyz/p.w;}float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
 const PU = { tD: { value: null }, tC: { value: null }, uIP: { value: new THREE.Matrix4() }, uIV: { value: new THREE.Matrix4() }, uPM: { value: new THREE.Matrix4() } };
 const fm = (u, f) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...PU, ...u }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;' + f });
