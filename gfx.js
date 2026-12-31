@@ -121,7 +121,7 @@ function pbr(p, o) {
       vWP=(modelMatrix*q).xyz;}`);
     Object.assign(s.uniforms, { uSnow_: U.uSnow }); s.fragmentShader = `varying vec3 vWN,vWP;${WGLSL}uniform float uSnow_;
 float gSnw=-1.;float snwF(){if(gSnw<0.)gSnw=max(uSnow_,winM(vWP.xz));return gSnw;}\n#define uSnow snwF()
-uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;uniform vec4 uGa;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),SN*${o.sn ?? '.93'});PR=mix(PR,.62,SN);
@@ -141,6 +141,7 @@ uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=AOm;reflectedLight.indirectSpecular*=AOm*AOm;')
       .replace('#include <opaque_fragment>', `if(uFlut.w>0.){float d=length(vWP.xz-uFlut.xz);if(d<130.)outgoingLight+=diffuseColor.rgb*vec3(1.,.95,.84)*uFlut.w*(1.-smoothstep(48.,125.,d))*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(vec3((uFlut.x-vWP.x)*.4,24.,(uFlut.z-vWP.z)*.4)),0.)).xyz)));}
 if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+=diffuseColor.rgb*vec3(1.,.4,.1)*uFeu.w*1.9/(1.+fd*.24)*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(fl),0.)).xyz)));}
+if(uGa.w>0.&&abs(vWP.x-uGa.x)<12.25&&abs(vWP.z-uGa.z)<8.05&&vWP.y>uGa.y-.12&&vWP.y<uGa.y+4.7)outgoingLight+=diffuseColor.rgb*vec3(1.,.94,.82)*uGa.w*(.34+.2*max(0.,vWN.y));
 if(uSw.w>.01){vec3 sl=vWP-uSw.xyz;float sd=length(sl);if(sd<75.&&sd>.05){vec3 sn=sl/sd;float sv=dot(sn,uSwD),sh=dot(sn,vec3(uSwD.z,0.,-uSwD.x));float sk=smoothstep(.72,.97,sv)*(1.-smoothstep(.02,.16,sn.y-uSwD.y))*(.45+.55*smoothstep(.42,.12,abs(abs(sh)-.05)));outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.76)*uSw.w*sk*30./(9.+sd*sd*.22)*(1.-smoothstep(45.,75.,sd))*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(-sn,0.)).xyz)));}}
 #include <opaque_fragment>`)
       .replace('#include <opaque_fragment>', o.a2c ? 'gl_FragColor=vec4(outgoingLight,diffuseColor.a);' : '#include <opaque_fragment>');

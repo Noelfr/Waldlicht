@@ -12,7 +12,7 @@ const fbm = (x, y, o = 4) => { let s = 0, a = .5; while (o--) { s += a * vn(x, y
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xffffff, .0008);
 const LAKE = { x: -170, z: 130 };
-const U = { uT: { value: 0 }, uOkt: { value: null }, uTun: { value: new THREE.Vector4(0, 0, 1, 0) }, uSw: { value: new THREE.Vector4(0, 0, 0, 0) }, uSwD: { value: new V3(0, 0, 1) }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
+const U = { uT: { value: 0 }, uOkt: { value: null }, uTun: { value: new THREE.Vector4(0, 0, 1, 0) }, uGL: { value: 0 }, uGa: { value: new THREE.Vector4(0, 0, 0, 0) }, uSw: { value: new THREE.Vector4(0, 0, 0, 0) }, uSwD: { value: new V3(0, 0, 1) }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
 
 /* ---------- Höhenfeld ---------- */
 const HG = new Float32Array((N + 1) ** 2), RD = new Float32Array((N + 1) ** 2).fill(99);
@@ -67,7 +67,7 @@ const pathPts = [
 ];
 const PLACES = [
   { n: 'Lichtung', x: 2, z: 6, r: 1 }, { r: 1, n: 'Dorf', x: 48, z: -47 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
-  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { l: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671, mx: 288, mz: -590 }
+  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 63.5, z: -1.2 }, { l: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671, mx: 288, mz: -590 }
 ];
 const clearings = [[0, 0, 46], [95, -20, 62], [20, 60, 48], [150, 118, 46], [262, 96, 20], [62, -262, 22], [-452, -140, 20], [-30, 430, 34], [-100, 50, 30], [70, 130, 36]];
 function forest(x, z) {
@@ -295,7 +295,7 @@ let grass, flowers;
 // Farbe und Größe je Büschel, einmal auf der CPU berechnet statt mehrfach pro Eckpunkt auf der Grafikkarte
 function halm(M, i, x, z, fl, out) {
   const h = hAt(x, z), sr = karte(0, x, z), sg = karte(1, x, z), sb = karte(2, x, z), nn = fl ? rausch(2, x * .013, z * .013) : rausch(1, x * .013, z * .013);
-  let k = (1 - sstep(.12, .4, sr)) * (1 - sstep(.1, .3, sg)) * (1 - .8 * sstep(.15, .55, sb)) * sstep(.9, 1.8, h) * (1 - sstep(.05, .5, winterM(x, z))); k *= fl ? (nn + M[i + 3] * .06 >= .53 && sb <= .3 ? 1 : 0) : .45 + nn; out[0] = h; out[1] = k * M[i + 2]; if (k < .05) return;
+  let k = (1 - sstep(.12, .4, sr)) * (1 - sstep(.1, .3, sg)) * (1 - .8 * sstep(.15, .55, sb)) * sstep(.9, 1.8, h) * (1 - sstep(.05, .5, winterM(x, z))) * (Math.abs(x - GAL.x) < 13.2 && Math.abs(z - GAL.z) < 9.2 ? 0 : 1); k *= fl ? (nn + M[i + 3] * .06 >= .53 && sb <= .3 ? 1 : 0) : .45 + nn; out[0] = h; out[1] = k * M[i + 2]; if (k < .05) return;
   const a0 = rausch(0, x * .0061, z * .0061), a1 = rausch(1, x * .0061, z * .0061), b0 = rausch(0, x * .047, z * .047), b1 = rausch(1, x * .047, z * .047), b2 = rausch(2, x * .047, z * .047), b3 = rausch(3, x * .047, z * .047), c1 = rausch(1, x * .31, z * .31), c3 = rausch(3, x * .31, z * .31);
   const t = sstep(.3, .7, a0), d = sstep(.52, .75, a1) * .55, L = (.72 + .56 * b0) * (.8 + .4 * c1), f = sstep(.12, .62, sb) * .94, q = sstep(.45, .62, b2), sa = 1 - sstep(.35, 1.5, h + (b0 - .5) * 1.4), pa = sstep(.3, .62, sr + (c3 - .5) * .55 + (b3 - .5) * .3), V = .8 + .4 * M[i];
   const G0 = [.062, .108, .024], G1 = [.128, .158, .04], G2 = [.19, .172, .068], F0 = [.105, .072, .038], F1 = [.075, .092, .032], S = [.3, .255, .165], P0 = [.19, .145, .095], P1 = [.29, .235, .16]; for (let c = 0; c < 3; c++) { let g = lerp(G0[c], G1[c], t); g = lerp(g, G2[c], d) * L; g = lerp(g, lerp(F0[c], F1[c], q), f); g = lerp(g, S[c], sa); g = lerp(g, lerp(P0[c], P1[c], b2), pa); out[2 + c] = g * V; }
@@ -482,9 +482,9 @@ function skyUpdate(t, pos, dt) {
 const STEPS = [
   () => { makeTextures(rn); initFar(); initPasses(); }, () => { U.uN.value = noiseTex(); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = rawH(i * CELL - HALF, j * CELL - HALF); },
   () => { road([[60, -45], [180, -122], [330, -90], [405, 60], [335, 222], [170, 295], [-20, 315], [-200, 312], [-350, 225], [-385, 60], [-320, -92], [-190, -132], [-60, -92]], true); road([[330, -90], [420, -230], [390, -370], [220, -470], [0, -432], [-120, -300], [-190, -132]], false);
-    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); winterWeg(); },
+    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); },
   () => { roadMesh(); }, () => { buildings(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
-  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }
+  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }
 ];
 
