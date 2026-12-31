@@ -88,7 +88,7 @@ function move(dt) {
   let mx = stick.dx, my = stick.dy; if (keys.KeyA || keys.ArrowLeft) mx = -1; if (keys.KeyD || keys.ArrowRight) mx = 1; if (keys.KeyW || keys.ArrowUp) my = -1; if (keys.KeyS || keys.ArrowDown) my = 1;
   let m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; m = 1; } if (open || !playing) m = mx = my = 0;
   const key = !stick.id && m, run = (pl.run || keys.ShiftLeft || keys.ShiftRight) && !pl.duck && !ph.on, sp = m * (pl.duck ? .8 : ph.on ? .9 : run ? 3.9 : 1.75) * state.spd / 100; pl.v = lerp(pl.v, sp, 1 - Math.exp(-dt * 6)); if (m > .05) { pl.mx = mx / m; pl.my = my / m; }
-  if (pl.v > .03) {
+  if (pl.v > .03 || FEST.d < 75) {
     const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), X = pl.mx || 0, Y = pl.my || 0, dx = (X * c + Y * s) * pl.v * dt, dz = (-X * s + Y * c) * pl.v * dt;
     if (pl.up) { pl.x = clamp(pl.x + dx, TOWER.x - 2.05, TOWER.x + 2.05); pl.z = clamp(pl.z + dz, TOWER.z - 2.05, TOWER.z + 2.05); }
     else {
@@ -102,6 +102,7 @@ function move(dt) {
 }
 function push() {
   const R = .35, i = Math.floor(pl.x / 8), j = Math.floor(pl.z / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const c of hashC.get((i + a + 200) * 1000 + j + b + 200) || []) { const dx = pl.x - c[0], dz = pl.z - c[1], d = Math.hypot(dx, dz), m = c[2] + R; if (d < m && d > .001 && !(c[3] === 0 && pl.y > hAt(c[0], c[1]) + .8)) { pl.x = c[0] + dx / d * m; pl.z = c[1] + dz / d * m; } }
+  if (FEST.on && FEST.d < 75) for (const c of FCARS) { const dx = pl.x - c.x, dz = pl.z - c.z; if (dx * dx + dz * dz > 9) continue; const s = Math.sin(c.a), k = Math.cos(c.a), u = dx * k - dz * s, v = dx * s + dz * k, a = 1.02 + R - Math.abs(u), b = 2.25 + R - Math.abs(v); if (a > 0 && b > 0) { const U2 = a < b ? Math.sign(u || 1) * (1.02 + R) : u, V2 = a < b ? v : Math.sign(v || 1) * (2.25 + R); pl.x = c.x + U2 * k + V2 * s; pl.z = c.z - U2 * s + V2 * k; } }
   for (const q of rects) { const dx = pl.x - q.x, dz = pl.z - q.z, u = dx * q.c - dz * q.s, v = dx * q.s + dz * q.c, a = q.hw + R - Math.abs(u), b = q.hd + R - Math.abs(v); if (a > 0 && b > 0) { let U2 = u, V2 = v; a < b ? U2 = Math.sign(u) * (q.hw + R) : V2 = Math.sign(v) * (q.hd + R); pl.x = q.x + U2 * q.c + V2 * q.s; pl.z = q.z - U2 * q.s + V2 * q.c; } }
 }
 const runT = () => { pl.run = !pl.run; if (pl.run && pl.duck) duck(); const b = $('bRun'); b.setAttribute('aria-pressed', pl.run); b.style.background = pl.run ? 'var(--w)' : ''; b.style.color = pl.run ? 'var(--k)' : ''; };
