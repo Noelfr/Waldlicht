@@ -345,6 +345,7 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
   <div class="brett hoch"><span>Qualität<small id="qi"></small></span><div id="qs"></div></div>
   <button class="brett" id="mb" role="switch" aria-checked="false"><span>Bewegungsunschärfe</span><i class="sw"></i></button>
   <button class="brett" id="fpb" role="switch" aria-checked="false"><span>Bildrate anzeigen</span><i class="sw"></i></button>
+  <button class="brett" id="rohd" role="switch" aria-checked="true"><span>Rohdaten mitspeichern<small>Für das Lichtpult am Laptop</small></span><i class="sw"></i></button>
   <h3>Ton</h3>
   <button class="brett" id="snd" role="switch" aria-checked="false"><span>Ton</span><i class="sw"></i></button>
   <button class="brett" id="mus" role="switch" aria-checked="true"><span>Musik im Startbildschirm</span><i class="sw"></i></button>
@@ -365,7 +366,7 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
   <div id="buch"><div id="deckel"></div><div id="links" hidden></div><div class="blatt"><figure><img draggable="false"><i></i><i></i><i></i><i></i><figcaption></figcaption></figure><div class="stempel" hidden><b></b></div><span class="nr"></span><p class="lp">Hier ist noch Platz für dein erstes Foto. Öffne unten rechts die Kamera und drück den Auslöser.</p></div><div class="blatt" hidden><figure><img draggable="false"><i></i><i></i><i></i><i></i><figcaption></figcaption></figure><div class="stempel" hidden><b></b></div><span class="nr"></span><p class="lp">Hier ist noch Platz für dein erstes Foto. Öffne unten rechts die Kamera und drück den Auslöser.</p></div>
     <div id="schat"></div><div id="flip" hidden></div>
     <button id="zur" class="pf" aria-label="Vorherige Seite"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="vor" class="pf" aria-label="Nächste Seite"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-    <button id="bUeb">Übersicht</button><button id="bTi" aria-label="Herauszoomen zur Werkbank"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M8 10.500h5"/></svg>Tisch</button><div id="tun"><button id="save">Sichern</button><button id="del">Löschen</button></div>
+    <button id="bUeb">Übersicht</button><button id="bTi" aria-label="Herauszoomen zur Werkbank"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M8 10.500h5"/></svg>Tisch</button><div id="tun"><button id="entw">Entwickeln</button><button id="save">Sichern</button><button id="del">Löschen</button></div>
     <div id="ueb" hidden><header><h2>Alle Fotos</h2><button id="bZu">Zurück zur Seite</button></header>
       <p id="none">Noch keine Fotos.</p><div id="grid"></div>
       <h3 id="mh">Motive</h3><ul id="mot"></ul>
@@ -375,7 +376,7 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
   <button class="rb x" aria-label="Album schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </section>
 <section id="tisch" class="sheet" hidden aria-label="Werkbank">
-  <div id="schilder"><button data-o="album" data-r="-2">Fotoalbum</button><button data-o="fuehrer" data-r="1.5">Naturführer</button><button data-o="auftrag" data-r="-1.5">Fotoaufträge</button><button data-o="karte" data-r="2">Wanderkarte</button><button data-o="ticket" data-r="1">Zum Driftfestival</button><button data-o="kamera" data-r="-1">Objektiv wechseln</button></div>
+  <div id="schilder"><button data-o="album" data-r="-2">Fotoalbum</button><button data-o="fuehrer" data-r="1.5">Naturführer</button><button data-o="auftrag" data-r="-1.5">Fotoaufträge</button><button data-o="karte" data-r="2">Wanderkarte</button><button data-o="laptop" data-r="-1">Laptop</button><button data-o="ticket" data-r="1">Zum Driftfestival</button><button data-o="kamera" data-r="-1">Objektiv wechseln</button></div>
   <div id="zettel" hidden></div><button id="tzu" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M8 10.500h5"/></svg>Ganzer Tisch</button><button class="rb x" aria-label="Werkbank verlassen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </section>
 <section id="fuehrer" class="sheet heft" hidden><div class="hs"><header><h2>Naturführer</h2><p id="fuz"></p></header><div id="ful"></div></div><button class="rb x" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></section>
@@ -401,6 +402,8 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
 <script src="sfx.js"></script>
 <script src="body.js"></script>
 <script src="game.js"></script>
+<script src="labor.js"></script>
+<script src="labor2.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
