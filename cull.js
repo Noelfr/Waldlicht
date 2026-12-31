@@ -39,7 +39,7 @@ function cull(c, zoom, force) {
   vis.sort((a, b) => a.d - b.d); // von nah nach fern: Verdecktes wird gar nicht erst berechnet
   for (const C of vis) {
     for (const t of C.L) {
-      const small = t.k === 'busch' || t.k === 'farn', d = Math.hypot(t.x - p.x, t.z - p.z), e = d / Math.max(1, zoom); if (t.k === 'farn' && e > 95 || t.k === 'busch' && e > 260) continue; CS.center.set(t.x, t.y + (small ? .6 : 6.5), t.z); CS.radius = small ? 1.8 : 9; if (!F.intersectsSphere(CS)) continue; seen++;
+      const small = t.k === 'busch' || t.k === 'farn', d = Math.hypot(t.x - p.x, t.z - p.z), e = d / Math.max(1, zoom); if (t.k === 'farn' && e > 74 || t.k === 'busch' && e > 260) continue; CS.center.set(t.x, t.y + (small ? .6 : 6.5), t.z); CS.radius = small ? 1.8 : 9; if (!F.intersectsSphere(CS)) continue; seen++;
       const T = types[t.k], q = n[t.k]; if (e < (t.k === 'farn' ? 26 : t.k === 'busch' ? 30 : R) && q[0] < 420) put(T.hi, q[0]++, t); else if (e < 76) put(T.lom, q[1]++, t); else impPut(t);
     }
   }

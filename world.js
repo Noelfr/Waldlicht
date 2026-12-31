@@ -67,7 +67,7 @@ const pathPts = [
 ];
 const PLACES = [
   { n: 'Lichtung', x: 2, z: 6, r: 1 }, { r: 1, n: 'Dorf', x: 48, z: -47 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
-  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 63.5, z: -1.2 }, { l: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671, mx: 288, mz: -590 }
+  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 63.5, z: -1.2 }, { r: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671, mx: 288, mz: -590 }
 ];
 const clearings = [[0, 0, 46], [95, -20, 62], [20, 60, 48], [150, 118, 46], [262, 96, 20], [62, -262, 22], [-452, -140, 20], [-30, 430, 34], [-100, 50, 30], [70, 130, 36]];
 function forest(x, z) {
@@ -190,17 +190,18 @@ function plantTrees() {
     const f = forest(px, pz), h = hAt(px, pz), q = rnd();
     if (h < 1.2 || h > 120) continue;
     const far = R > 590; if (q > .985 && !far && roadD(px, pz) > 9 && pathD(px, pz) > 3) tree('busch', px, pz, rr(.6, 1.4)); if (q > f * (far ? .34 : .66) + .006) continue;
-    if (roadD(px, pz) < 8.5 || pathD(px, pz) < 2.6 || px > 430 && tunnelNah(px, pz) || !pisteFrei(px, pz)) continue;
+    if (roadD(px, pz) < 8.5 || pathD(px, pz) < 2.6 || px > 430 && hugelBusch(px, pz) || !pisteFrei(px, pz)) continue;
     const s = fbm(px / 90 + 80, pz / 90, 2) + h / 160, t = far || s > .06 ? (rnd() < .9 ? 'fichte' : 'birke') : s > -.12 ? (rnd() < .55 ? 'buche' : 'fichte') : (rnd() < .6 ? 'buche' : 'birke');
     tree(t, px, pz, rr(.72, 1.35));
     if (rnd() < .12 && !far && pathD(px + 2.5, pz + 1.5) > 2.6) tree('busch', px + 2.5, pz + 1.5, rr(.5, 1.1)); if (rnd() < .3 && !far && pathD(px - 2, pz + 2) > 2) tree('farn', px - 2, pz + 2, rr(.6, 1.2));
   }
   [[-22, -12, 1.5], [36, 14, 1.35], [-44, 60, 1.2], [118, 96, 1.4], [28, 92, 1.3]].forEach(a => tree('buche', ...a));
+  { const s = rnd; for (let i = 0; i < 260; i++) { const x = 474 + (sHash(i) - .5) * 110, z = -60 + (sHash(i, 5) - .5) * 100, h = hugelAn(x, z); if (h && Math.abs(h[1]) < 25 && h[0] > h[2] + 1) tree(i % 3 ? 'busch' : 'farn', x, z, .6 + sHash(i, 8) * .8); } }
   saeume(); treePools(); impBuild(rn);
 }
 function tree(k, x, z, s, garten) {
   if (!garten && imGarten(x, z, k === 'farn' ? .4 : k === 'busch' ? 1.4 : 3)) return;
-  const y = hAt(x, z), T = types[k], m = new THREE.Matrix4().compose(new V3(x, y - .12, z), _q.setFromEuler(new THREE.Euler(rr(-.03, .03), rr(0, 6.28), rr(-.03, .03))), new V3(s * rr(.9, 1.1), s, s * rr(.9, 1.1)));
+  const hg = x > 400 ? hugelAn(x, z) : null, y = hg ? hg[0] - .1 : hAt(x, z), T = types[k], m = new THREE.Matrix4().compose(new V3(x, y - .12, z), _q.setFromEuler(new THREE.Euler(rr(-.03, .03), rr(0, 6.28), rr(-.03, .03))), new V3(s * rr(.9, 1.1), s, s * rr(.9, 1.1)));
   const c = new THREE.Color().setHSL(0, 0, rr(.62, .84)); if (k !== 'fichte' && rnd() < .13) c.setRGB(1.35, .82, .5); else { c.r *= rr(.92, 1.12); c.b *= rr(.8, 1); }
   const t = { k, x, z, m, c, hi: false }; TREES.push(t);
   if (T.r) addC(x, z, T.r * s);
@@ -247,8 +248,8 @@ const PUD = `float pudd(vec2 p){return uWet*smoothstep(.5,.62,texture2D(uN,p*.03
 vec2 ripl(vec2 p,float t){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 q=p*(2.2+float(i)*1.3)+float(i)*7.,c=floor(q),f=fract(q)-.5;float h=fract(sin(dot(c,vec2(12.98,78.2)))*43758.5),k=fract(t*1.3+h),d=length(f);r+=f/max(d,.01)*sin((d-k*.5)*42.)*smoothstep(.09,0.,abs(d-k*.5))*(1.-k);}return r;}`;
 function terrain() {
   const nrm = (i, j) => { const h = (a, b) => HG[clamp(b, 0, N) * (N + 1) + clamp(a, 0, N)]; return new V3(h(i - 1, j) - h(i + 1, j), 2 * CELL, h(i, j - 1) - h(i, j + 1)).normalize(); };
-  const m = pbr({}, { key: 'ter', tex: ['ground', 'litter', 'path', 'rock'], fp: 'uniform float uRain;' + GCOL + PUD, wet: '(gW.w*.9+gW.y*.8+gW.x*.35+gW.z)', sn: '(.95*(1.-.4*gW.w))', fn: 'normal=normalize((viewMatrix*vec4(WNN,0.)).xyz);', fc: `
-    vec4 sp=texture2D(uSplat,(vWP.xz+750.)/1500.,-.7);vec3 WN=normalize(vWN);diffuseColor.rgb=gcol(vWP.xz,vWP.y,WN.y,sp);
+  const mT = ex => pbr({}, { key: 'ter' + (ex ? 2 : ''), tex: ['ground', 'litter', 'path', 'rock'], fp: 'uniform float uRain;' + GCOL + PUD, wet: '(gW.w*.9+gW.y*.8+gW.x*.35+gW.z)', sn: '(.95*(1.-.4*gW.w))', fn: 'normal=normalize((viewMatrix*vec4(WNN,0.)).xyz);', fc: `
+    vec4 sp=texture2D(uSplat,(vWP.xz+750.)/1500.,-.7);${ex || ''}vec3 WN=normalize(vWN);diffuseColor.rgb=gcol(vWP.xz,vWP.y,WN.y,sp);
     float ds=length(vViewPosition);vec2 u=vWP.xz*.58,ux=dFdx(u),uy=dFdy(u);vec3 V=normalize(cameraPosition-vWP);
     if(uPom>0.&&ds<13.&&(gW.w*smoothstep(.72,.9,sp.r+gR)+gW.y)>.25){vec2 o=V.xz/max(V.y,.3)*.035*(1.-smoothstep(8.,13.,ds));float pn=max(4.,floor(uPom*(1.15-ds/13.)));pn=min(pn,uPom);u=gW.w>gW.y?pom(t_path,u,o,ux,uy,pn):pom(t_litter,u,o,ux,uy,pn);}
     vec2 gx=dFdx(vWP.xz)*.5,gy=dFdy(vWP.xz)*.5;vec4 fl=vec4(.5,.5,.5,.62),tg=fl,tl=fl,tp=fl,tr=fl;if(gW.x>.07&&ds<110.)tg=textureGrad(t_ground,vWP.xz*.5,gx,gy);if(gW.y>.07&&ds<110.)tl=textureGrad(t_litter,u,ux,uy);if(gW.w>.07&&ds<150.)tp=textureGrad(t_path,u,ux,uy);vec3 aw=abs(WN);vec2 ru=aw.y>.75?vWP.xz:aw.x>aw.z?vWP.zy:vWP.xy;vec2 rx=dFdx(ru),ry=dFdy(ru);if(gW.z>.06){tr=textureGrad(t_rock,ru*.11,rx*.11,ry*.11);if(ds<60.)tr=tr*.6+textureGrad(t_rock,ru*.43,rx*.43,ry*.43)*.4;}
@@ -258,7 +259,7 @@ function terrain() {
     AOm=(1.-.42*smoothstep(.1,.7,sp.b))*mix(1.,.4+.6*smoothstep(0.,.5,T.b),fd);PR=dot(gW,vec4(.96,.88,.8,.9));
     float hs=vWP.y<55.?0.:smoothstep(78.,112.,vWP.y+30.*(textureGrad(uN,vWP.xz*.02,gx*.04,gy*.04).r-.5));SN=max(uSnow*smoothstep(.45,.75,WN.y),hs*smoothstep(.5,.78,WN.y))*step(.2,vWP.y);SN*=smoothstep(-.1,.35,SN*1.3-T.b*.35);float wm=winM(vWP.xz);if(wm>0.){vec2 sd=texture2D(uN,vWP.xz*.027+vec2(vWP.x*.012,0.)).rg*1.4+texture2D(uN,vWP.xz*.11).gb*.6-1.;nx+=sd*wm*1.5;AOm*=1.-wm*.16;float gz=texture2D(uN,vWP.xz*2.7+V.xz*.6).r;if(ds<26.&&gz>.79)PR=.18;SN=max(SN,wm*smoothstep(.42,.62,WN.y));if(ds<90.){vec2 wq=wSQ(vWP.xz);float pc=abs(wq.y-pisM(wq.x)),pm=(1.-smoothstep(12.,14.5,pc))*step(6.,wq.x)*step(wq.x,300.)*(1.-smoothstep(20.,90.,ds));float ri=sin(wq.y*84.),tr=texture2D(uN,vec2(wq.x*.009,wq.y*.16)).r;nx+=vec2(.6207,.78406)*ri*.22*pm*(1.-smoothstep(3.,11.,ds))*step(.35,tr)*4.;AOm*=1.-pm*(.1+.12*smoothstep(.45,.7,tr));}}
     float pu=uWet<.01?0.:pudd(vWP.xz)*smoothstep(.93,.985,WN.y)*max(gW.w,gW.y*.5)*smoothstep(.62,.25,T.b)*(1.-SN);if(pu>0.){nx=mix(nx,ds<18.?ripl(vWP.xz,uT)*.12*uRain:vec2(0.),pu);PR=mix(PR,.05,pu);diffuseColor.rgb*=1.-.5*pu;}
-    nx*=1.-SN*.75;vec3 WNN=normalize(WN+vec3(nx.x,0.,nx.y)*(1.-pu*.5));if(pu>.5)WNN=normalize(vec3(nx.x,1.,nx.y));` });
+    nx*=1.-SN*.75;vec3 WNN=normalize(WN+vec3(nx.x,0.,nx.y)*(1.-pu*.5));if(pu>.5)WNN=normalize(vec3(nx.x,1.,nx.y));` }), m = mT(); terrain.m2 = mT('sp.rg=vec2(0.);sp.b*=.3;');
   // Ein Netz für alles, aber nur die Kacheln (25 m) im Sichtfeld kommen in die Zeichenliste
   const W = N + 1, P = new Float32Array(W * W * 3), Q = new Float32Array(W * W * 3), full = [], S = 5; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = (j * W + i) * 3, n = nrm(i, j); P[k] = i * CELL - HALF; P[k + 1] = HG[j * W + i]; P[k + 2] = j * CELL - HALF; Q[k] = n.x; Q[k + 1] = n.y; Q[k + 2] = n.z; }
   for (let cj = 0; cj < N; cj += S) for (let ci = 0; ci < N; ci += S) { const I = []; let a = 1e9, b = -1e9; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const k = (cj + j) * W + ci + i, h = HG[k]; a = Math.min(a, h); b = Math.max(b, h); if (i < S && j < S) I.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); } full.push(...I); CU.tiles.push({ x: (ci + S / 2) * CELL - HALF, z: (cj + S / 2) * CELL - HALF, y: (a + b) / 2, top: b + 1, r: Math.hypot(18, (b - a) / 2), I: new Uint32Array(I) }); }
@@ -388,12 +389,12 @@ function buildings() {
   // Felsen
   const rf = o => (x, y, z) => (1 + .34 * vn(x * 1.7 + o, y * 1.6 + z * 2.1) + .13 * vn(x * 4.4, y * 4 + z * 5 + o)) * (1 - .22 * Math.abs(y)), rs = [mk2(6, 3, 60), mk2(2, 8, 420)];
   function mk2(d, o, n) { const m = new THREE.InstancedMesh(merge([part(rockG(d, rf(o)), 0x8b8a80)]), matStd, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); const R = { o: m, L: [] }; CU.rocks.push(R); return R; }
-  const cn = [0, 0]; for (let t = 0; t < 6000 && (cn[0] < 60 || cn[1] < 420); t++) { const x = rr(-600, 600), z = rr(-600, 600); if (roadD(x, z) < 9 || pathD(x, z) < 2.5 || Math.hypot(x, z) < 12 || imGarten(x, z, 1.5)) continue; const h = hAt(x, z); if (h < -.5) continue; const w = cn[0] < 60 ? 0 : 1, s = w ? rr(.2, .75) : rr(.8, 2.5); if (cn[1] >= 420 && w) break; cn[w]++; rs[w].L.push({ x, y: h, z, s, m: new THREE.Matrix4().compose(new V3(x, h + s * .1, z), _q.setFromEuler(new THREE.Euler(rr(0, .4), rr(0, 6), 0)), new V3(s * rr(.8, 1.4), s, s)) }); if (s > .5) addC(x, z, s * .85); }
+  const cn = [0, 0]; for (let t = 0; t < 6000 && (cn[0] < 60 || cn[1] < 420); t++) { const x = rr(-600, 600), z = rr(-600, 600); if (roadD(x, z) < 9 || strNahD(x, z) < 8 || imDek(x, z, 1.5) || x > 400 && hugelAn(x, z) || Math.abs(x - GAL.x) < 14 && Math.abs(z - GAL.z) < 11 || pathD(x, z) < 2.5 || Math.hypot(x, z) < 12 || imGarten(x, z, 1.5)) continue; const h = hAt(x, z); if (h < -.5) continue; const w = cn[0] < 60 ? 0 : 1, s = w ? rr(.2, .75) : rr(.8, 2.5); if (cn[1] >= 420 && w) break; cn[w]++; rs[w].L.push({ x, y: h, z, s, m: new THREE.Matrix4().compose(new V3(x, h + s * .1, z), _q.setFromEuler(new THREE.Euler(rr(0, .4), rr(0, 6), 0)), new V3(s * rr(.8, 1.4), s, s)) }); if (s > .5) addC(x, z, s * .85); }
   // Heißluftballon
   { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector2(Math.max(.02, Math.sin(Math.pow(t, .72) * PI) * 8.5 + (1 - t) * 1.3), t * 19)); } const g = new THREE.LatheGeometry(pts, 24).toNonIndexed(), c = [], P = g.attributes.position, col = [0xd9412b, 0xf6efdc, 0xffc21f, 0xf6efdc].map(v => new THREE.Color(v)); for (let i = 0; i < P.count; i += 3) { const a = Math.atan2((P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)), (P.getX(i) + P.getX(i + 1) + P.getX(i + 2))), k = col[Math.floor((a / 6.2832 + 1) * 12 + .001) % 4]; for (let j = 0; j < 3; j++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     balloon = new THREE.Group(); balloon.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .55, emissive: 0x1a0803 })), mesh(merge([part(box, 0x7d552c, [0, -4, 0], [0, 0, 0], [1.9, 1.5, 1.9]), ...[-1, 1].flatMap(x => [-1, 1].map(z => part(cyl(.03, .03, 4, 4), 0x222222, [x * .95, -1.5, z * .95])))]))); scene.add(balloon); }
   // Lampenschein
-  { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), G = g.createRadialGradient(32, 32, 0, 32, 32, 32); G.addColorStop(0, '#ffcf80'); G.addColorStop(.2, '#ff9a3c66'); G.addColorStop(1, '#ff902000'); g.fillStyle = G; g.fillRect(0, 0, 64, 64); const P = lamps.map(([x, z]) => new V3(x, hAt(x, z) + 4.5, z)); glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(P), new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 7, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); scene.add(glow); }
+  { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), G = g.createRadialGradient(32, 32, 0, 32, 32, 32); G.addColorStop(0, '#ffcf80'); G.addColorStop(.12, '#ff9a3c50'); G.addColorStop(.4, '#ff903012'); G.addColorStop(1, '#ff902000'); g.fillStyle = G; g.fillRect(0, 0, 64, 64); const P = lamps.map(([x, z]) => new V3(x, hAt(x, z) + 4.5, z)); glow = new THREE.Points(new THREE.BufferGeometry().setFromPoints(P), new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 5, opacity: .55, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); scene.add(glow); }
 }
 const TOWER = { x: 262, z: 96, y: 0 }, PIER = new V3(); let boat;
 
@@ -473,7 +474,7 @@ function skyUpdate(t, pos, dt) {
   mix(hemi.color, 5); mix(hemi.groundColor, 6); hemi.intensity = lerp(.6, .28, sstep(-.2, .1, y));
   const D = _a; if (moon) D.set(-sunDir.x, -sunDir.y + .25, -sunDir.z).normalize(); else D.copy(sunDir); if (D.y < .05) { D.y = .05; D.normalize(); } sky.L = sky.L || new V3(); sky.L.copy(D);
   const sx = Math.round(pos.x / 2) * 2, sz = Math.round(pos.z / 2) * 2; sun.target.position.set(sx, pos.y, sz); sun.position.copy(sun.target.position).addScaledVector(D, 200);
-  U.uSnow.value = wx.sn; matWin.emissiveIntensity = clamp(.12 - y, 0, .2) * 11; glow.material.opacity = clamp(.05 - y, 0, .16) * 5.5; glow.userData.on = glow.material.opacity > .01; const px = (G.vh || IH()) * G.pr * 1.1, set = (o, k) => { o.userData.on = k > .01; const u = o.material.uniforms; u.uK.value = k; if (u.uPx) u.uPx.value = px; };
+  U.uSnow.value = wx.sn; matWin.emissiveIntensity = clamp(.12 - y, 0, .2) * 11; glow.material.opacity = clamp(.05 - y, 0, .16) * 2.2; glow.userData.on = glow.material.opacity > .01; const px = (G.vh || IH()) * G.pr * 1.1, set = (o, k) => { o.userData.on = k > .01; const u = o.material.uniforms; u.uK.value = k; if (u.uPx) u.uPx.value = px; };
   set(sky.snow, wx.snow > .02 ? .35 + wx.snow * .65 : 0); set(sky.rain, wx.rain > .02 ? .3 + wx.rain * .7 : 0); set(sky.dust, clamp(y * 6, 0, 1) * (1 - wx.rain) * (1 - wx.snow) * wx.d * .8); set(sky.leaf, y > -.1 && wx.snow < .1 ? clamp(.25 + wx.wind, 0, 1) : 0); set(sky.fly, clamp((-y - .02) * 9, 0, 1) * (1 - wx.rain) * (1 - wx.sn));
   sky.snow.geometry.setDrawRange(0, 900 + 3300 * wx.snow); sky.rain.geometry.setDrawRange(0, 2 * Math.round(400 + 2200 * wx.rain)); const lum = clamp(day * 1.1, .1, 1); sky.snow.material.uniforms.uB.value = lum; sky.leaf.material.uniforms.uB.value = lum; sky.rain.material.uniforms.uC.value.setRGB(.62, .68, .75).multiplyScalar(lum); sky.dust.material.uniforms.uC.value.copy(sun.color).multiplyScalar(.9);
   const w = water.m.uniforms; w.uSun.value.copy(D); w.uSC.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - gr * .8)); w.uDeep.value.setRGB(.012, .036, .038).multiplyScalar(day * 1.3); w.uFog.value.copy(scene.fog.color); w.uFD.value = wx.f;
@@ -482,9 +483,9 @@ function skyUpdate(t, pos, dt) {
 const STEPS = [
   () => { makeTextures(rn); initFar(); initPasses(); }, () => { U.uN.value = noiseTex(); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = rawH(i * CELL - HALF, j * CELL - HALF); },
   () => { road([[60, -45], [180, -122], [330, -90], [405, 60], [335, 222], [170, 295], [-20, 315], [-200, 312], [-350, 225], [-385, 60], [-320, -92], [-190, -132], [-60, -92]], true); road([[330, -90], [420, -230], [390, -370], [220, -470], [0, -432], [-120, -300], [-190, -132]], false);
-    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); },
+    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); strGlatt(); },
   () => { roadMesh(); }, () => { buildings(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
-  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }
+  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }, () => { strasseBau(); }
 ];
 
