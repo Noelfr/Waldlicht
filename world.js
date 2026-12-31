@@ -12,7 +12,7 @@ const fbm = (x, y, o = 4) => { let s = 0, a = .5; while (o--) { s += a * vn(x, y
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xffffff, .0008);
 const LAKE = { x: -170, z: 130 };
-const U = { uT: { value: 0 }, uOkt: { value: null }, uTun: { value: new THREE.Vector4(0, 0, 1, 0) }, uGL: { value: 0 }, uPis: { value: 0 }, uSpT: { value: null }, uSpC: { value: new THREE.Vector4(0, 0, 96, 0) }, uGa: { value: new THREE.Vector4(0, 0, 0, 0) }, uSw: { value: new THREE.Vector4(0, 0, 0, 0) }, uSwD: { value: new V3(0, 0, 1) }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
+const U = { uT: { value: 0 }, uOkt: { value: null }, uTun: { value: new THREE.Vector4(0, 0, 1, 0) }, uGL: { value: 0 }, uPis: { value: 0 }, uStN: { value: 0 }, uLa: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uSpT: { value: null }, uSpC: { value: new THREE.Vector4(0, 0, 96, 0) }, uGa: { value: new THREE.Vector4(0, 0, 0, 0) }, uSw: { value: new THREE.Vector4(0, 0, 0, 0) }, uSwD: { value: new V3(0, 0, 1) }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
 
 /* ---------- Höhenfeld ---------- */
 const HG = new Float32Array((N + 1) ** 2), RD = new Float32Array((N + 1) ** 2).fill(99);
@@ -66,8 +66,8 @@ const pathPts = [
   [[-20, 310], [-40, 370], [-30, 428], [60, 440], [140, 380], [170, 290]]
 ];
 const PLACES = [
-  { n: 'Lichtung', x: 2, z: 6, r: 1 }, { r: 1, n: 'Dorf', x: 48, z: -47 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
-  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 63.5, z: -1.2 }, { r: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671 }, { l: 1, n: 'Kauzpark', x: 241.7, z: -697.9 }
+  { n: 'Lichtung', x: 2, z: 6, l: 1 }, { b: 1, n: 'Dorf', x: 63, z: -5.4, mx: 60, mz: 18 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
+  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 76.4, z: -10 }, { r: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671 }, { l: 1, n: 'Kauzpark', x: 241.7, z: -697.9 }
 ];
 const clearings = [[0, 0, 46], [95, -20, 62], [20, 60, 48], [150, 118, 46], [262, 96, 20], [62, -262, 22], [-452, -140, 20], [-30, 430, 34], [-100, 50, 30], [70, 130, 36]];
 function forest(x, z) {
@@ -197,13 +197,13 @@ function plantTrees() {
     tree(t, px, pz, rr(.72, 1.35));
     if (rnd() < .12 && !far && pathD(px + 2.5, pz + 1.5) > 2.6) tree('busch', px + 2.5, pz + 1.5, rr(.5, 1.1)); if (rnd() < .3 && !far && pathD(px - 2, pz + 2) > 2) tree('farn', px - 2, pz + 2, rr(.6, 1.2));
   }
-  [[-22, -12, 1.5], [36, 14, 1.35], [-44, 60, 1.2], [118, 96, 1.4], [28, 92, 1.3]].forEach(a => tree('buche', ...a));
+  [[-22, -12, 1.5], [36, 14, 1.35], [-44, 60, 1.2], [118, 96, 1.4], [28, 92, 1.3]].forEach(a => tree('buche', ...a)); tree('buche', STA.x - .8, STA.z - 14.6, .82, true); tree('birke', STA.x + 12.4, STA.z + 31, .7, true); tree('birke', STA.x - 14, STA.z + 31.5, .74, true);
   { const s = rnd; for (let i = 0; i < 260; i++) { const x = 474 + (sHash(i) - .5) * 110, z = -60 + (sHash(i, 5) - .5) * 100, h = hugelAn(x, z); if (h && Math.abs(h[1]) < 25 && h[0] > h[2] + 1) tree(i % 3 ? 'busch' : 'farn', x, z, .6 + sHash(i, 8) * .8); } }
   saeume(); treePools(); impBuild(rn);
 }
 function tree(k, x, z, s, garten) {
-  if (!garten && imGarten(x, z, k === 'farn' ? .4 : k === 'busch' ? 1.4 : 3)) return;
-  const hg = x > 400 ? hugelAn(x, z) : null, y = hg ? hg[0] - .1 : hAt(x, z), T = types[k], m = new THREE.Matrix4().compose(new V3(x, y - .12, z), _q.setFromEuler(new THREE.Euler(rr(-.03, .03), rr(0, 6.28), rr(-.03, .03))), new V3(s * rr(.9, 1.1), s, s * rr(.9, 1.1)));
+  if (!garten && imStadt(x, z, 1.5)) return; if (!garten && imGarten(x, z, k === 'farn' ? .4 : k === 'busch' ? 1.4 : 3)) return;
+  const hg = x > 400 ? hugelAn(x, z) : null, y = hg ? hg[0] - .1 : imStadt(x, z) ? STA.y + .35 : hAt(x, z), T = types[k], m = new THREE.Matrix4().compose(new V3(x, y - .12, z), _q.setFromEuler(new THREE.Euler(rr(-.03, .03), rr(0, 6.28), rr(-.03, .03))), new V3(s * rr(.9, 1.1), s, s * rr(.9, 1.1)));
   const c = new THREE.Color().setHSL(0, 0, rr(.62, .84)); if (k !== 'fichte' && rnd() < .13) c.setRGB(1.35, .82, .5); else { c.r *= rr(.92, 1.12); c.b *= rr(.8, 1); }
   const t = { k, x, z, m, c, hi: false }; TREES.push(t);
   if (T.r) addC(x, z, T.r * s);
@@ -351,7 +351,7 @@ function buildings() {
   const R = roads[0], walls = [0xe9e2cf, 0xd9c7a1, 0xefeadf, 0xc9d1c4, 0xe3c9b4], roofs = [0x8b3f2c, 0x6e3527, 0x4b4744, 0x94492f]; let last = -99, side = 1, k = 0;
   R.P.forEach((p, i) => {
     if (i >= R.P.length - 1) return; const d = Math.hypot(p.x - 70, p.z + 62); if (d > 135 || (i - last) * 3 < 13) return; last = i; side *= -1;
-    const nx = -p.t[1] * side, nz = p.t[0] * side, x = p.x + nx * 15.5, z = p.z + nz * 15.5; if (roadD(x, z) < 12 || pathD(x, z) < 6 || Math.hypot(x - 118, z + 14) < 24) return;
+    const nx = -p.t[1] * side, nz = p.t[0] * side, x = p.x + nx * 15.5, z = p.z + nz * 15.5; if (imStadt(x, z, 13) || Math.hypot(x - 63, z + 34) < 13 || roadD(x, z) < 12 || pathD(x, z) < 6 || Math.hypot(x - 118, z + 14) < 24) return;
     const w = rr(7, 9), D = rr(8.5, 11.5), h = k % 3 == 1 ? 5.4 : 3.1, a = Math.atan2(-nx, -nz); anwesen(x, z, a, w, D, h, walls[k % 5], roofs[k % 4], k % 2 == 0, k); clearings.push([x, z, 11]); k++;
     if (k % 2) { const lx = p.x - nx * 5.2, lz = p.z - nz * 5.2; lamps.push([lx, lz]); place(mesh(merge([part(cyl(.05, .09, 4.6, 6), 0x2c332f, [0, 2.3, 0]), part(cyl(.3, .12, .35, 6), 0x2c332f, [0, 4.75, 0])])), lx, lz); const b = place(mesh(new THREE.SphereGeometry(.17, 8, 6), matWin, false), lx, lz); b.position.y += 4.5; addC(lx, lz, .25); }
   });
@@ -391,7 +391,7 @@ function buildings() {
   // Felsen
   const rf = o => (x, y, z) => (1 + .34 * vn(x * 1.7 + o, y * 1.6 + z * 2.1) + .13 * vn(x * 4.4, y * 4 + z * 5 + o)) * (1 - .22 * Math.abs(y)), rs = [mk2(6, 3, 60), mk2(2, 8, 420)];
   function mk2(d, o, n) { const m = new THREE.InstancedMesh(merge([part(rockG(d, rf(o)), 0x8b8a80)]), matStd, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); const R = { o: m, L: [] }; CU.rocks.push(R); return R; }
-  const cn = [0, 0]; for (let t = 0; t < 6000 && (cn[0] < 60 || cn[1] < 420); t++) { const x = rr(-600, 600), z = rr(-600, 600); if (roadD(x, z) < 9 || strNahD(x, z) < 8 || imDek(x, z, 1.5) || x > 400 && hugelAn(x, z) || Math.abs(x - GAL.x) < 14 && Math.abs(z - GAL.z) < 11 || pathD(x, z) < 2.5 || Math.hypot(x, z) < 12 || imGarten(x, z, 1.5)) continue; const h = hAt(x, z); if (h < -.5) continue; const w = cn[0] < 60 ? 0 : 1, s = w ? rr(.2, .75) : rr(.8, 2.5); if (cn[1] >= 420 && w) break; cn[w]++; rs[w].L.push({ x, y: h, z, s, m: new THREE.Matrix4().compose(new V3(x, h + s * .1, z), _q.setFromEuler(new THREE.Euler(rr(0, .4), rr(0, 6), 0)), new V3(s * rr(.8, 1.4), s, s)) }); if (s > .5) addC(x, z, s * .85); }
+  const cn = [0, 0]; for (let t = 0; t < 6000 && (cn[0] < 60 || cn[1] < 420); t++) { const x = rr(-600, 600), z = rr(-600, 600); if (roadD(x, z) < 9 || strNahD(x, z) < 8 || imDek(x, z, 1.5) || x > 400 && hugelAn(x, z) || imStadt(x, z, 2) || Math.abs(x - GAL.x) < 14 && Math.abs(z - GAL.z) < 11 || pathD(x, z) < 2.5 || Math.hypot(x, z) < 12 || imGarten(x, z, 1.5)) continue; const h = hAt(x, z); if (h < -.5) continue; const w = cn[0] < 60 ? 0 : 1, s = w ? rr(.2, .75) : rr(.8, 2.5); if (cn[1] >= 420 && w) break; cn[w]++; rs[w].L.push({ x, y: h, z, s, m: new THREE.Matrix4().compose(new V3(x, h + s * .1, z), _q.setFromEuler(new THREE.Euler(rr(0, .4), rr(0, 6), 0)), new V3(s * rr(.8, 1.4), s, s)) }); if (s > .5) addC(x, z, s * .85); }
   // Heißluftballon
   { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push(new THREE.Vector2(Math.max(.02, Math.sin(Math.pow(t, .72) * PI) * 8.5 + (1 - t) * 1.3), t * 19)); } const g = new THREE.LatheGeometry(pts, 24).toNonIndexed(), c = [], P = g.attributes.position, col = [0xd9412b, 0xf6efdc, 0xffc21f, 0xf6efdc].map(v => new THREE.Color(v)); for (let i = 0; i < P.count; i += 3) { const a = Math.atan2((P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)), (P.getX(i) + P.getX(i + 1) + P.getX(i + 2))), k = col[Math.floor((a / 6.2832 + 1) * 12 + .001) % 4]; for (let j = 0; j < 3; j++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     balloon = new THREE.Group(); balloon.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .55, emissive: 0x1a0803 })), mesh(merge([part(box, 0x7d552c, [0, -4, 0], [0, 0, 0], [1.9, 1.5, 1.9]), ...[-1, 1].flatMap(x => [-1, 1].map(z => part(cyl(.03, .03, 4, 4), 0x222222, [x * .95, -1.5, z * .95])))]))); scene.add(balloon); }
@@ -488,6 +488,6 @@ const STEPS = [
     for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); strGlatt(); },
   () => { roadMesh(); }, () => { buildings(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
-  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }, () => { strasseBau(); }, () => { pisteBau(); }, () => { tiefBau(); }
+  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }, () => { stadtBau(); }, () => { strasseBau(); }, () => { pisteBau(); }, () => { tiefBau(); }
 ];
 

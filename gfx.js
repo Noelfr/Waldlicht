@@ -121,7 +121,7 @@ function pbr(p, o) {
       vWP=(modelMatrix*q).xyz;}`);
     Object.assign(s.uniforms, { uSnow_: U.uSnow }); s.fragmentShader = `varying vec3 vWN,vWP;${WGLSL}uniform float uSnow_;
 float gSnw=-1.;float snwF(){if(gSnw<0.)gSnw=max(uSnow_,winM(vWP.xz));return gSnw;}\n#define uSnow snwF()
-uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;uniform vec4 uGa;uniform float uPis;${o.spur ? 'uniform sampler2D uSpT;uniform vec4 uSpC;' : ''}${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;uniform vec4 uGa;uniform float uPis,uStN;uniform vec4 uLa[8];${o.spur ? 'uniform sampler2D uSpT;uniform vec4 uSpC;' : ''}${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);float SNW=1.;vec2 SPN=vec2(0.);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       ${o.spur ? SPURG : ''}
@@ -143,6 +143,7 @@ uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;
       .replace('#include <opaque_fragment>', `if(uFlut.w>0.){float d=length(vWP.xz-uFlut.xz);if(d<130.)outgoingLight+=diffuseColor.rgb*vec3(1.,.95,.84)*uFlut.w*(1.-smoothstep(48.,125.,d))*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(vec3((uFlut.x-vWP.x)*.4,24.,(uFlut.z-vWP.z)*.4)),0.)).xyz)));}
 if(uFeu.w>0.){vec3 fl=uFeu.xyz-vWP;float fd=dot(fl,fl);if(fd<900.)outgoingLight+=diffuseColor.rgb*vec3(1.,.4,.1)*uFeu.w*1.9/(1.+fd*.24)*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(normalize(fl),0.)).xyz)));}
 if(uGa.w>0.&&abs(vWP.x-uGa.x)<12.25&&abs(vWP.z-uGa.z)<8.05&&vWP.y>uGa.y-.12&&vWP.y<uGa.y+4.7)outgoingLight+=diffuseColor.rgb*vec3(1.,.94,.82)*uGa.w*(.34+.2*max(0.,vWN.y));
+if(uStN>.01&&abs(vWP.x-70.)<42.&&abs(vWP.z-7.)<38.){float la=0.;for(int i=0;i<8;i++){vec3 d=uLa[i].xyz-vWP;float r=dot(d,d);la+=uLa[i].w*(.3+.7*max(0.,dot(vWN,d)/sqrt(r+.01)))/(1.+r*.3);}outgoingLight+=diffuseColor.rgb*vec3(1.,.63,.3)*la*uStN;}
 if(uPis>.01&&vWP.z<-430.){float wm=winM(vWP.xz);if(wm>0.)outgoingLight+=diffuseColor.rgb*vec3(.93,.96,1.)*uPis*wm*(.16+.5*max(0.,dot(normal,(viewMatrix*vec4(.35,.9,-.25,0.)).xyz)));}
 if(uSw.w>.01){vec3 sl=vWP-uSw.xyz;float sd=length(sl);if(sd<75.&&sd>.05){vec3 sn=sl/sd;float sv=dot(sn,uSwD),sh=dot(sn,vec3(uSwD.z,0.,-uSwD.x));float sk=smoothstep(.72,.97,sv)*(1.-smoothstep(.02,.16,sn.y-uSwD.y))*(.45+.55*smoothstep(.42,.12,abs(abs(sh)-.05)));outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.76)*uSw.w*sk*30./(9.+sd*sd*.22)*(1.-smoothstep(45.,75.,sd))*(.3+.7*max(0.,dot(normal,(viewMatrix*vec4(-sn,0.)).xyz)));}}
 #include <opaque_fragment>`)
@@ -157,7 +158,7 @@ const uber = (p = {}, key = 'ub', ex = {}) => pbr({ vertexColors: true, ...p }, 
   fc: `int K=int(vK+.5);vec2 tu=vTX*(K==1?.4:K==2?.7:K==3?.42:K==4?.45:K==9?5.:1.6);
   if((K>0&&K<6)||K==9){vec2 dx=dFdx(tu),dy=dFdy(tu);PT=tbf(-vViewPosition,normalize(vNormal),tu);float ds=length(vViewPosition);
   if(uPom>0.&&ds<16.&&K>=2&&K<=4){vec3 V=normalize(vViewPosition);vec2 o=vec2(dot(V,PT[0]),dot(V,PT[1]))/max(dot(V,PT[2]),.28)*(K==3?.045:K==4?.03:.012)*(1.-smoothstep(10.,16.,ds));tu=K==3?pom(t_roof,tu,o,dx,dy,uPom):K==4?pom(t_rock,tu,o,dx,dy,uPom):pom(t_wood,tu,o,dx,dy,uPom);}
-  vec4 T=tx(K,tu,dx,dy);PN=vec3(T.rg*2.-1.,0.);PN.z=sqrt(max(1.-dot(PN.xy,PN.xy),.05));PN.xy*=K==9?.22:1.;FLIP=false;diffuseColor.rgb*=K==1?.72+.42*T.a:K==5?.45+.85*T.a:K==9?.93+.1*T.a:.38+1.1*T.a;AOm=.45+.55*smoothstep(0.,.55,T.b);PR=K==1?.93:K==2?.74-.15*T.b:K==3?.72:K==4?.86-.2*T.b:.95;if(K==5)SSS=.12;}
+  vec4 T=tx(K,tu,dx,dy);PN=vec3(T.rg*2.-1.,0.);PN.z=sqrt(max(1.-dot(PN.xy,PN.xy),.05));PN.xy*=K==9?.22:K==1?.42:1.;FLIP=false;diffuseColor.rgb*=K==1?(.84+.24*T.a)*vec3(1.1,1.,.82):vec3(K==5?.45+.85*T.a:K==9?.93+.1*T.a:.38+1.1*T.a);AOm=.45+.55*smoothstep(0.,.55,T.b);PR=K==1?.93:K==2?.74-.15*T.b:K==3?.72:K==4?.86-.2*T.b:.95;if(K==5)SSS=.12;}
   else if(K==6){PR=.24;PM=.25;}else if(K==7){PR=.42;PM=.85;}else if(K==8){PR=.68;}`,
   fn: 'if(!FLIP)normal=normalize(PT*PN*(gl_FrontFacing?1.:1.));'
 });
