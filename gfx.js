@@ -114,9 +114,9 @@ function oktaeder(r, t) {
 function pbr(p, o) {
   const m = new THREE.MeshStandardMaterial({ roughness: .85, metalness: 0, envMapIntensity: 1.45, ...p }); m.defines = { ...m.defines, STANDARD: '', FARSH: '', ...(o.def || {}) };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, o.tex ? Object.fromEntries(o.tex.map(k => ['t_' + k, TX[k]])) : {});
+    Object.assign(s.uniforms, U, o.u || {}, o.tex ? Object.fromEntries(o.tex.map(k => ['t_' + k, TX[k]])) : {});
     const smp = (o.tex || []).map(k => `uniform sampler2D t_${k};`).join('');
-    s.vertexShader = `varying vec3 vWN,vWP;uniform float uT,uWind,uSnow;uniform vec3 uCam;uniform vec4 uBie;${o.vp || ''}\n` + s.vertexShader
+    s.vertexShader = `varying vec3 vWN,vWP;uniform float uT,uWind,uSnow;uniform vec3 uCam;uniform vec4 uBie,uJa;${o.vp || ''}\n` + s.vertexShader
       .replace('#include <beginnormal_vertex>', (o.vnor || '#include <beginnormal_vertex>') + `
       #ifdef USE_INSTANCING
       vWN=mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal;
@@ -132,7 +132,7 @@ function pbr(p, o) {
       vWP=(modelMatrix*q).xyz;}`);
     Object.assign(s.uniforms, { uSnow_: U.uSnow }); s.fragmentShader = `varying vec3 vWN,vWP;${WGLSL}uniform float uSnow_;
 float gSnw=-1.;float snwF(){if(gSnw<0.)gSnw=max(uSnow_,winM(vWP.xz));return gSnw;}\n#define uSnow snwF()
-uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;uniform vec4 uGa;uniform float uPis,uStN;uniform vec4 uLa[8];${o.spur ? 'uniform sampler2D uSpT;uniform vec4 uSpC;' : ''}${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw,uJa;uniform vec3 uSwD;uniform vec4 uGa;uniform float uPis,uStN;uniform vec4 uLa[8];${o.spur ? 'uniform sampler2D uSpT;uniform vec4 uSpC;' : ''}${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);float SNW=1.;vec2 SPN=vec2(0.);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       ${o.spur ? SPURG : ''}
