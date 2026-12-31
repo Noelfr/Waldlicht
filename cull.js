@@ -21,7 +21,7 @@ function treePools() {
 const grob = an => { for (const k in types) { const T = types[k]; T.hiL.count = T.hi.count; T.hiL.visible = an && T.hi.count > 0; T.hi.visible = !an && T.hi.count > 0; } };
 // Feste Objekte einsammeln, alles andere steuert sich selbst
 function cullInit() {
-  const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...FCARS.map(c => c.g), ...FEST.vk, ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
+  const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, MEER.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...FCARS.map(c => c.g), ...FA.L.map(m => m.g), ...FEST.vk, ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
   const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, kl: o.children.filter(k => k.userData.nah), cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
 }
 function hidden(px, py, pz, C, d) { const n = Math.min(16, Math.ceil(d / 22)); for (let i = 2; i < n; i++) { const f = i / n; if (d * (1 - f) < 32) break; if (hAt(px + (C.x - px) * f, pz + (C.z - pz) * f) > py + (C.top - py) * f + 2) return true; } return false; }
@@ -64,11 +64,12 @@ function turf(o, p, F, R, gras) {
 }
 // Sichtbarkeit je Durchgang: main = Sichtfeld, shadow = Schattenwerfer rundherum, far = ganze Welt grob
 function setVis(mode) {
+  const F2 = CU.fr;
   const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A && !o.o.userData.nah || (M ? o.v : o.cast && o.s.center.distanceTo(p) < (o.o.userData.nah ? 26 : 62) + o.s.radius);
   CU.ground.visible = M; CU.groundAll.visible = A; IMP.o.visible = M && IMP.n > 0;
   for (const k in types) { const T = types[k]; T.hi.visible = M && T.hi.count > 0; T.hiL.visible = false; T.lom.visible = M && T.lom.count > 0; T.shH.visible = S && T.shH.count > 0; T.shL.visible = S && T.shL.count > 0; T.all.visible = A; }
-  for (const r of CU.rocks) r.o.visible = !A && r.o.count > 0; grass.visible = M; flowers.visible = M; water.o.visible = M && water.v; sky.o.visible = M; for (const q of sky.parts) q.visible = M && q.userData.on; glow.visible = M && glow.userData.on; balloon.visible = M; birds.visible = M && birds.userData.on; flies.visible = M && flies.userData.on; body.g.visible = !A;
-  for (const a of ANI) a.g.visible = !A && (S ? a.dd < 60 : a.on && near3(a.g.position, 1.6)); for (const c of CARS) c.g.visible = !A && (S ? c.g.position.distanceTo(p) < 60 : near3(c.g.position, 3)); for (const q of FEST.vk) q.visible = FEST.on && q.count > 0 && (M || S && q.userData.sch); for (const q of FCARS) q.g.visible = FEST.on && !A && (S ? q.g.position.distanceTo(p) < 70 : near3(q.g.position, 3)); for (const d of DUCKS) d.o.visible = M && d.on && near3(d.o.position, .7);
+  for (const r of CU.rocks) r.o.visible = !A && r.o.count > 0; grass.visible = M; flowers.visible = M; water.o.visible = M && water.v; MEER.o.visible = M && (MEER.nah < 520 || F2.intersectsSphere(water.s2)); sky.o.visible = M; for (const q of sky.parts) q.visible = M && q.userData.on; glow.visible = M && glow.userData.on; balloon.visible = M; birds.visible = M && birds.userData.on; flies.visible = M && flies.userData.on; body.g.visible = !A;
+  for (const a of ANI) a.g.visible = !A && (S ? a.dd < 60 : a.on && near3(a.g.position, 1.6)); for (const c of CARS) c.g.visible = !A && (S ? c.g.position.distanceTo(p) < 60 : near3(c.g.position, 3)); for (const m of FA.L) m.g.visible = m.da && !A && (S ? m.g.position.distanceTo(p) < 60 : FA.an && FA.w === m || near3(m.g.position, 3.2)); for (const q of FEST.vk) q.visible = FEST.on && q.count > 0 && (M || S && q.userData.sch); for (const q of FCARS) q.g.visible = FEST.on && !A && (S ? q.g.position.distanceTo(p) < 70 : near3(q.g.position, 3)); for (const d of DUCKS) d.o.visible = M && d.on && near3(d.o.position, .7);
 }
 const near3 = (q, r) => { CS.center.copy(q); CS.radius = r; return CU.fr.intersectsSphere(CS); };
 // Eigener Schattendurchgang: Bäume hinter dir werfen weiter Schatten, werden aber nicht gezeichnet

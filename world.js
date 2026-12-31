@@ -12,7 +12,7 @@ const fbm = (x, y, o = 4) => { let s = 0, a = .5; while (o--) { s += a * vn(x, y
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xffffff, .0008);
 const LAKE = { x: -170, z: 130 };
-const U = { uT: { value: 0 }, uOkt: { value: null }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
+const U = { uT: { value: 0 }, uOkt: { value: null }, uTun: { value: new THREE.Vector4(0, 0, 1, 0) }, uSw: { value: new THREE.Vector4(0, 0, 0, 0) }, uSwD: { value: new V3(0, 0, 1) }, uAut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlut: { value: new THREE.Vector4(0, 0, 0, 0) }, uFeu: { value: new THREE.Vector4(0, 0, 0, 0) }, uBie: { value: new THREE.Vector4(0, 0, 0, 0) }, uSnow: { value: 0 }, uCam: { value: new V3() }, uSplat: { value: null }, uH: { value: null }, uN: { value: null }, uNight: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPom: { value: 8 }, uRain: { value: 0 }, uShF: { value: null }, uShM: { value: new THREE.Matrix4() } };
 
 /* ---------- Höhenfeld ---------- */
 const HG = new Float32Array((N + 1) ** 2), RD = new Float32Array((N + 1) ** 2).fill(99);
@@ -24,7 +24,7 @@ function rawH(x, z) {
   const d = Math.hypot(x - LAKE.x, z - LAKE.z) + 16 * fbm(x / 50, z / 50, 2);
   h = lerp(-9, h, sstep(56, 150, d));
   const R = Math.hypot(x, z);
-  return h + sstep(545, 790, R) * 150 * (.75 + .9 * fbm(x / 130, z / 130));
+  return kuesteH(x, z, h, sstep(545, 790, R) * 150 * (.75 + .9 * fbm(x / 130, z / 130)));
 }
 function hAt(x, z) {
   const fx = clamp((x + HALF) / CELL, 0, N - .001), fz = clamp((z + HALF) / CELL, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * (N + 1) + i;
@@ -67,7 +67,7 @@ const pathPts = [
 ];
 const PLACES = [
   { n: 'Lichtung', x: 2, z: 6, r: 1 }, { r: 1, n: 'Dorf', x: 48, z: -47 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
-  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }
+  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }
 ];
 const clearings = [[0, 0, 46], [95, -20, 62], [20, 60, 48], [150, 118, 46], [262, 96, 20], [62, -262, 22], [-452, -140, 20], [-30, 430, 34], [-100, 50, 30], [70, 130, 36]];
 function forest(x, z) {
@@ -190,7 +190,7 @@ function plantTrees() {
     const f = forest(px, pz), h = hAt(px, pz), q = rnd();
     if (h < 1.2 || h > 120) continue;
     const far = R > 590; if (q > .985 && !far && roadD(px, pz) > 9 && pathD(px, pz) > 3) tree('busch', px, pz, rr(.6, 1.4)); if (q > f * (far ? .34 : .66) + .006) continue;
-    if (roadD(px, pz) < 8.5 || pathD(px, pz) < 2.6) continue;
+    if (roadD(px, pz) < 8.5 || pathD(px, pz) < 2.6 || px > 430 && tunnelNah(px, pz)) continue;
     const s = fbm(px / 90 + 80, pz / 90, 2) + h / 160, t = far || s > .06 ? (rnd() < .9 ? 'fichte' : 'birke') : s > -.12 ? (rnd() < .55 ? 'buche' : 'fichte') : (rnd() < .6 ? 'buche' : 'birke');
     tree(t, px, pz, rr(.72, 1.35));
     if (rnd() < .12 && !far && pathD(px + 2.5, pz + 1.5) > 2.6) tree('busch', px + 2.5, pz + 1.5, rr(.5, 1.1)); if (rnd() < .3 && !far && pathD(px - 2, pz + 2) > 2) tree('farn', px - 2, pz + 2, rr(.6, 1.2));
@@ -265,7 +265,7 @@ function terrain() {
   const pa = new THREE.BufferAttribute(P, 3), qa = new THREE.BufferAttribute(Q, 3), mk = ix => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', qa); g.setIndex(ix); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.renderOrder = 3; scene.add(o); return o; };
   CU.ground = mk(new THREE.BufferAttribute(new Uint32Array(full.length), 1).setUsage(THREE.DynamicDrawUsage)); CU.groundAll = mk(new THREE.BufferAttribute(new Uint32Array(full), 1)); CU.groundAll.visible = false;
   // ferne Bergkette
-  { const P = [], I = [], K = 180; for (let i = 0; i <= K; i++) { const a = i / K * PI * 2, x = Math.cos(a), z = Math.sin(a), h = 210 + 300 * Math.abs(fbm(x * 4 + 9, z * 4 + 9, 5)) + 90 * vn(x * 14, z * 14); P.push(x * 1050, -20, z * 1050, x * 1500, h, z * 1500); if (i < K) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  { const P = [], I = [], K = 180; for (let i = 0; i <= K; i++) { const a = i / K * PI * 2, x = Math.cos(a), z = Math.sin(a), h = (210 + 300 * Math.abs(fbm(x * 4 + 9, z * 4 + 9, 5)) + 90 * vn(x * 14, z * 14)) * (1 - 1.12 * KW(Math.atan2(z, x))) ; P.push(x * 1050, -20, z * 1050, x * 1500, h, z * 1500); if (i < K) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
 const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const bm = new THREE.MeshStandardMaterial({ color: 0x51604f, roughness: .95, side: THREE.DoubleSide }); for (let q = 0; q < K; q += 15) scene.add(new THREE.Mesh(sub(g, I.slice(q * 6, (q + 15) * 6)), bm)).children.at(-1).renderOrder = 4; }
 }
 // Teilstück einer Geometrie als eigenes Objekt, damit es einzeln wegfallen kann
@@ -276,7 +276,7 @@ function roadMesh() {
   g.fillStyle = '#0002'; g.fillRect(52, 0, 32, 512); g.fillRect(172, 0, 32, 512); g.fillStyle = '#d9d6c9'; g.fillRect(124, 0, 7, 250); g.fillRect(12, 0, 6, 512); g.fillRect(238, 0, 6, 512);
   g.strokeStyle = '#2e2e2e99'; for (let i = 0; i < 5; i++) { g.beginPath(); let x = rnd() * 256, y = rnd() * 400; g.moveTo(x, y); for (let k = 0; k < 6; k++) g.lineTo(x += rr(-14, 14), y += 18); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  const m = pbr({ map: t, side: THREE.DoubleSide }, { key: 'road', tex: ['asphalt'], wet: '1.', sn: '(.55+.35*texture2D(uN,vWP.xz*.05).r)', fp: 'uniform sampler2D uN;uniform float uRain;' + PUD, fn: 'normal=normalize((viewMatrix*vec4(normalize(vec3(WX.x,1.,WX.y)),0.)).xyz);', fc: `vec4 A=texture2D(t_asphalt,vWP.xz*1.3);vec2 WX=(A.rg*2.-1.)*.8+normalize(vWN).xz;diffuseColor.rgb*=.55+.75*A.a;PR=.86-.1*A.b;AOm=.6+.4*A.b;float pu=uWet<.01?0.:pudd(vWP.xz)*(1.-SN);WX=mix(WX,ripl(vWP.xz,uT)*.12*uRain*step(length(vViewPosition),18.),pu);PR=mix(PR,.05,pu);diffuseColor.rgb*=1.-.45*pu;` });
+  const m = pbr({ map: t, side: THREE.DoubleSide }, { key: 'road', tex: ['asphalt'], wet: '1.', sn: '(.55+.35*texture2D(uN,vWP.xz*.05).r)', fp: 'uniform sampler2D uN;uniform float uRain;uniform vec4 uTun;' + PUD, fn: 'normal=normalize((viewMatrix*vec4(normalize(vec3(WX.x,1.,WX.y)),0.)).xyz);', fc: `vec4 A=texture2D(t_asphalt,vWP.xz*1.3);vec2 WX=(A.rg*2.-1.)*.8+normalize(vWN).xz;diffuseColor.rgb*=.55+.75*A.a;PR=.86-.1*A.b;AOm=.6+.4*A.b;float pu=uWet<.01?0.:pudd(vWP.xz)*(1.-SN);WX=mix(WX,ripl(vWP.xz,uT)*.12*uRain*step(length(vViewPosition),18.),pu);PR=mix(PR,.05,pu);diffuseColor.rgb*=1.-.45*pu;{vec2 q=uTun.zw-uTun.xy;float l=dot(q,q),s=dot(vWP.xz-uTun.xy,q)/l,e=length(vWP.xz-uTun.xy-q*s);float in1=smoothstep(-.02,.06,s)*smoothstep(1.02,.94,s)*step(e,16.);AOm*=1.-.86*in1;totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.72,.42)*.3*in1;}` });
   roads.forEach((r, ri) => {
     const P = [], uv = [], I = [], L = r.P.length; for (let i = 0; i < L; i++) {
       const p = r.P[i], a = r.P[i ? i - 1 : (r.closed ? L - 2 : 0)], b = r.P[i < L - 1 ? i + 1 : (r.closed ? 1 : L - 1)], tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1; p.t = [tx / l, tz / l];
@@ -400,27 +400,27 @@ const TOWER = { x: 262, z: 96, y: 0 }, PIER = new V3(); let boat;
 const water = {};
 function lake() {
   water.rt = new THREE.WebGLRenderTarget(640, 640, { type: THREE.HalfFloatType });
-  const m = water.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, uR: { value: water.rt.texture }, uM: { value: new THREE.Matrix4() }, uSun: { value: new V3() }, uSC: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFD: { value: 0 }, uHas: { value: 1 } },
-    vertexShader: 'varying vec3 vW;varying vec4 vR;uniform mat4 uM;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=uM*w;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: `varying vec3 vW;varying vec4 vR;uniform float uRain,uWind;uniform sampler2D uR,uN,uH;uniform float uT,uFD,uHas;uniform vec3 uSun,uSC,uDeep,uFog;
+  const m = water.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, uR: { value: water.rt.texture }, uM: { value: new THREE.Matrix4() }, uSun: { value: new V3() }, uSC: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uFD: { value: 0 }, uHas: { value: 1 }, uMeer: { value: 0 } },
+    vertexShader: 'varying vec3 vW;varying vec4 vR;uniform mat4 uM;uniform float uMeer,uT,uWind;void main(){vec4 w=modelMatrix*vec4(position,1.);if(uMeer>0.){float r=length(w.xz-cameraPosition.xz);w.y+=(sin(dot(w.xz,vec2(.11,.05))-uT*.9)*.5+sin(dot(w.xz,vec2(.05,-.13))-uT*1.15)*.35)*(.22+.3*uWind)*(1.-smoothstep(200.,500.,r))-.12;}vW=w.xyz;vR=uM*w;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `varying vec3 vW;varying vec4 vR;uniform float uMeer,uRain,uWind;uniform sampler2D uR,uN,uH;uniform float uT,uFD,uHas;uniform vec3 uSun,uSC,uDeep,uFog;
     void main(){float h=texture2D(uH,((vW.xz+750.)/5.+.5)/301.).r;if(h>.15)discard;vec3 V=cameraPosition-vW;float d=length(V);V/=d;
     vec2 a=texture2D(uN,vW.xz*.035+uT*vec2(.008,.005)).rg-.5,b=texture2D(uN,vW.xz*.11-uT*vec2(.011,-.014)).ba-.5,c=texture2D(uN,vW.zx*.45+uT*.03).rg-.5;
-    vec2 n=(a*.5+b*.35+c*.25)*(.35+.65*uWind)/(1.+d*.006);if(uRain>.01&&d<30.){vec2 q=vW.xz*2.6,ce=floor(q),fq=fract(q)-.5;float hh=fract(sin(dot(ce,vec2(12.98,78.2)))*43758.5),kk=fract(uT*1.4+hh),dd=length(fq);n+=fq/max(dd,.01)*sin((dd-kk*.5)*42.)*smoothstep(.09,0.,abs(dd-kk*.5))*(1.-kk)*uRain*.7;}vec3 nn=normalize(vec3(n.x*.32,1.,n.y*.32));
+    vec2 n=(a*.5+b*.35+c*.25)*(.35+.65*uWind)/(1.+d*.006);float schaum=0.;if(uMeer>0.){vec2 e=texture2D(uN,vW.xz*.009+uT*vec2(-.0035,.002)).rg-.5;n=n*1.5+e*(.8+uWind*.8)/(1.+d*.0016);float g=texture2D(uN,vW.xz*.06+uT*.012).r,q=sin(h*2.1+uT*.85+g*5.)*.5+.5;schaum=smoothstep(-3.4,-.1,h)*smoothstep(.62,.98,q)*.75+smoothstep(-.75,.05,h)*.8;schaum*=.35+.85*smoothstep(.35,.7,texture2D(uN,vW.xz*.31-uT*.02).g);vec2 w2=mat2(.8,.6,-.6,.8)*vW.xz;float g2=texture2D(uN,w2*.0171+uT*.006).g,g3=texture2D(uN,w2*.0031).r;schaum+=smoothstep(.60,.78,g*.42+g2*.42+g3*.3-.12+uWind*.07)*.5*smoothstep(-6.,-9.,h)*(1.-smoothstep(160.,520.,d));}if(uRain>.01&&d<30.){vec2 q=vW.xz*2.6,ce=floor(q),fq=fract(q)-.5;float hh=fract(sin(dot(ce,vec2(12.98,78.2)))*43758.5),kk=fract(uT*1.4+hh),dd=length(fq);n+=fq/max(dd,.01)*sin((dd-kk*.5)*42.)*smoothstep(.09,0.,abs(dd-kk*.5))*(1.-kk)*uRain*.7;}vec3 nn=normalize(vec3(n.x*.32,1.,n.y*.32));
     float f=.03+.97*pow(1.-max(dot(V,nn),0.),4.2);vec2 uv=vR.xy/vR.w+n*vec2(.05,.09);
     vec3 r=mix(uFog,min(texture2D(uR,clamp(uv,.002,.998)).rgb,vec3(4.)),uHas);
-    float s=pow(max(dot(reflect(-V,nn),uSun),0.),420.);vec3 col=mix(uDeep*mix(1.,2.2,smoothstep(-4.,0.,h)),r,clamp(f,0.,1.))+uSC*s*2.;
-    float fo=1.-exp(-uFD*uFD*d*d);float al=mix(smoothstep(.12,-1.3,h)*.75+.2,1.,f);gl_FragColor=vec4(mix(col,uFog,fo),mix(al,1.,fo));}` });
+    float s=pow(max(dot(reflect(-V,nn),uSun),0.),420.);vec3 col=mix(uDeep*mix(vec3(1.),uMeer>0.?vec3(1.6,5.,4.4):vec3(2.2),smoothstep(uMeer>0.?-11.:-4.,0.,h))*(uMeer>0.?vec3(.9,1.7,2.7):vec3(1.)),r,clamp(f,0.,1.)*(uMeer>0.?mix(.85,.5,smoothstep(20.,260.,d)):1.))+uSC*s*(uMeer>0.?1.2:2.);col=mix(col,uFog*.85+uSC*.2,clamp(schaum,0.,1.)*.9);
+    float fo=1.-exp(-uFD*uFD*d*d);float al=mix(smoothstep(.12,-1.3,h)*.75+.2,1.,f);al=max(al,schaum);if(uMeer>0.)al=mix(al,1.,smoothstep(-1.2,-4.,h));gl_FragColor=vec4(mix(col,uFog,fo),mix(al,1.,fo));}` });
   const o = water.o = new THREE.Mesh(new THREE.PlaneGeometry(290, 290).rotateX(-PI / 2), m); o.position.set(LAKE.x, 0, LAKE.z); scene.add(o); water.cam = new THREE.PerspectiveCamera(); water.s = new THREE.Sphere(new V3(LAKE.x, 0, LAKE.z), 118);
 }
 const _fr = new THREE.Frustum(), _p = new THREE.Plane(), _v4 = new THREE.Vector4(), _a = new V3(), _b = new V3();
 function reflect(rn, cam) {
-  _fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!_fr.intersectsSphere(water.s)) return;
+  _fr.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!_fr.intersectsSphere(water.s) && !(MEER.nah < 700 && _fr.intersectsSphere(water.s2))) return;
   const c = water.cam, e = cam.matrixWorld.elements; c.position.set(cam.position.x, -cam.position.y, cam.position.z);
   _a.set(-e[8], e[9], -e[10]).add(c.position); c.up.set(-e[4], e[5], -e[6]).multiplyScalar(1); c.up.set(e[4], -e[5], e[6]).negate(); c.lookAt(_a); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.projectionMatrix.copy(cam.projectionMatrix);
   water.m.uniforms.uM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
   _p.set(new V3(0, 1, 0), .05).applyMatrix4(c.matrixWorldInverse); _v4.set(_p.normal.x, _p.normal.y, _p.normal.z, _p.constant); const P = c.projectionMatrix, q = new THREE.Vector4((Math.sign(_v4.x) + P.elements[8]) / P.elements[0], (Math.sign(_v4.y) + P.elements[9]) / P.elements[5], -1, (1 + P.elements[10]) / P.elements[14]);
   _v4.multiplyScalar(2 / _v4.dot(q)); P.elements[2] = _v4.x; P.elements[6] = _v4.y; P.elements[10] = _v4.z + 1; P.elements[14] = _v4.w; c.projectionMatrixInverse.copy(P).invert();
-  const hid = [water.o, grass, flowers, ...sky.parts].filter(o => o.visible); hid.forEach(o => o.visible = false); grob(true); body.ghost(false); const su = rn.shadowMap.needsUpdate; rn.shadowMap.needsUpdate = false; rn.setRenderTarget(water.rt); rn.render(scene, c); rn.setRenderTarget(null); hid.forEach(o => o.visible = true); grob(false); body.ghost(true); rn.shadowMap.needsUpdate = su;
+  const hid = [water.o, MEER.o, grass, flowers, ...sky.parts].filter(o => o.visible); hid.forEach(o => o.visible = false); grob(true); body.ghost(false); const su = rn.shadowMap.needsUpdate; rn.shadowMap.needsUpdate = false; rn.setRenderTarget(water.rt); rn.render(scene, c); rn.setRenderTarget(null); hid.forEach(o => o.visible = true); grob(false); body.ghost(true); rn.shadowMap.needsUpdate = su;
 }
 
 /* ---------- Himmel und Licht ---------- */
@@ -481,9 +481,9 @@ function skyUpdate(t, pos, dt) {
 const STEPS = [
   () => { makeTextures(rn); initFar(); initPasses(); }, () => { U.uN.value = noiseTex(); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = rawH(i * CELL - HALF, j * CELL - HALF); },
   () => { road([[60, -45], [180, -122], [330, -90], [405, 60], [335, 222], [170, 295], [-20, 315], [-200, 312], [-350, 225], [-385, 60], [-320, -92], [-190, -132], [-60, -92]], true); road([[330, -90], [420, -230], [390, -370], [220, -470], [0, -432], [-120, -300], [-190, -132]], false);
-    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); },
+    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); festPlatz(); kuesteWeg(); },
   () => { roadMesh(); }, () => { buildings(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
-  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }
+  () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }
 ];
 

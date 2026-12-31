@@ -47,5 +47,5 @@ function bodyUpdate(dt, t) {
     const A = new V3(k * .069, .03, .002).applyMatrix4(b.v.matrix), B = new V3(k * .1, pl.eye - .15, .07), s = b.strap[i]; s.position.copy(A).add(B).multiplyScalar(.5); s.scale.set(.0095, .002, A.distanceTo(B)); s.lookAt(b.g.localToWorld(B.clone())); body.sv = r < .5; });
 }
 body.show = (m, on) => { m.colorWrite = m.depthWrite = on; };
-body.ghost = back => { const fp = back && !(ph.on && body.raise > .55) && playing; body.show(body.m, !back || fp); body.show(body.h, !back); body.lcd.visible = fp; body.strap.forEach(s => s.visible = !back || (fp && body.sv)); body.g.visible = !(back && !playing); };
+body.ghost = back => { const fp = back && !(ph.on && body.raise > .55) && playing; body.show(body.m, !back || fp); body.show(body.h, !back); body.lcd.visible = fp; body.strap.forEach(s => s.visible = !back || (fp && body.sv)); body.g.visible = !(back && !playing) && !FA.an; };
 body.hide = () => { body.show(body.m, false); body.show(body.h, false); body.lcd.visible = false; body.strap.forEach(q => q.visible = false); };
