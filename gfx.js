@@ -16,7 +16,18 @@ vec2 e=min(q.xy,1.-q.xy);float edge=q.z>1.?0.:smoothstep(0.,.07,min(e.x,e.y)),nr
 	  #ifdef LITE
 	  if(edge>0.){float s=0.;float N=gl_FragCoord.w<.07?2.:4.;for(int i=0;i<4;i++){if(float(i)>=N)break;s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)/N)*3.2/sz,q.z);dv=GA*dv;}nr=s/N;}
 	  #else
-	  if(edge>0.){float bl=0.,bn=0.;vec2 d0=dv;for(int i=0;i<4;i++){float d=unpackRGBAToDepth(texture2D(m,q.xy+dv*sqrt((float(i)+.5)*.25)*9./sz));dv=GA*dv;if(d<q.z){bl+=d;bn+=1.;}}
+	  #if defined(STANDARD)&&NUM_DIR_LIGHTS>0
+	  float nl=dot(normalize(vNormal),directionalLights[0].direction);
+	  #ifdef DOUBLE_SIDED
+	  nl=gl_FrontFacing?nl:-nl;
+	  #endif
+	  if(nl<-.12)return 0.;
+	  bool matt=dot(directionalLights[0].color,vec3(1.))<1.6;
+	  #else
+	  const bool matt=false;
+	  #endif
+	  if(edge>0.&&matt){float s=0.;for(int i=0;i<4;i++){s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)*.25)*3.2/sz,q.z);dv=GA*dv;}nr=s*.25;}
+	  else if(edge>0.){float bl=0.,bn=0.;vec2 d0=dv;for(int i=0;i<4;i++){float d=unpackRGBAToDepth(texture2D(m,q.xy+dv*sqrt((float(i)+.5)*.25)*9./sz));dv=GA*dv;if(d<q.z){bl+=d;bn+=1.;}}
 	    if(bn>0.){float pn=clamp((q.z-bl/bn)*190.,1.1,13.),s=0.,N=bn>3.5?5.:9.;dv=d0;for(int i=0;i<9;i++){if(float(i)>=N)break;s+=texture2DCompare(m,q.xy+dv*sqrt((float(i)+.5)/N)*pn/sz,q.z);dv=GA*dv;}nr=s/N;}}
 	  #endif
 	  #ifdef FARSH
@@ -200,11 +211,12 @@ function pipe(w, h, q) {
   p.dispose = () => { p.rt.depthTexture.dispose(); for (const k in p) p[k]?.isWebGLRenderTarget && p[k].dispose(); }; return p;
 }
 const _l3 = new THREE.Vector3(), SAM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, uniforms: { t: { value: null }, k: { value: 1 }, d: { value: new THREE.Vector2() }, b: { value: new THREE.Vector4() } }, vertexShader: VSQ, fragmentShader: 'varying vec2 v;uniform sampler2D t;uniform float k;uniform vec2 d;uniform vec4 b;void main(){vec3 c=vec3(0.);vec2 e=d;if(b.z>0.)e*=smoothstep(.85,1.25,length((v-b.xy)/b.zw));for(int i=0;i<6;i++)c+=min(texture2D(t,v+e*((float(i)+.5)/6.-.5)).rgb,vec3(60.));gl_FragColor=vec4(c/6.*k,1.);}' }), KOP = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: SAM.uniforms, vertexShader: VSQ, fragmentShader: SAM.fragmentShader });
+let VK = false;
 function runPasses(r, p, c, L) {
   const u = PU, b = (s, t, d, k) => { PS.blur.uniforms.tI.value = s.texture; PS.blur.uniforms.uD.value.set(k ? 0 : 1 / s.width, k ? 1 / s.height : 0); fs(r, PS.blur, d); };
   u.tC.value = p.rt.texture; u.tD.value = p.rt.depthTexture; u.uIP.value.copy(c.projectionMatrix).invert(); u.uIV.value.copy(c.matrixWorld); u.uPM.value.copy(c.projectionMatrix);
   const a = PS.ao.uniforms; a.uL.value.copy(L).transformDirection(c.matrixWorldInverse); a.uN2.value = p.q.ao; a.uAs.value = p.w / p.h; fs(r, PS.ao, p.a); b(p.a, 0, p.a2, 0); b(p.a2, 0, p.a, 1);
-  const v = PS.vol.uniforms; v.uSh.value = sun.shadow.map?.texture || null; v.uHasN.value = sun.shadow.map ? 1 : 0; v.uShN.value.copy(sun.shadow.matrix); v.uL.value.copy(L); v.uSC.value.copy(sun.color).multiplyScalar(sun.intensity * .12); v.uAm.value.copy(scene.fog.color).multiplyScalar(.75); v.uFo.value = Math.pow(wx.fog, 1.7); v.uSt.value = p.q.vol; fs(r, PS.vol, p.v); b(p.v, 0, p.v2, 0); b(p.v2, 0, p.v, 1);
+  if (p !== main || ph.on || !playing || busy || (VK = !VK)) { const v = PS.vol.uniforms; v.uSh.value = sun.shadow.map?.texture || null; v.uHasN.value = sun.shadow.map ? 1 : 0; v.uShN.value.copy(sun.shadow.matrix); v.uL.value.copy(L); v.uSC.value.copy(sun.color).multiplyScalar(sun.intensity * .12); v.uAm.value.copy(scene.fog.color).multiplyScalar(.75); v.uFo.value = Math.pow(wx.fog, 1.7); v.uSt.value = p.q.vol; fs(r, PS.vol, p.v); b(p.v, 0, p.v2, 0); b(p.v2, 0, p.v, 1); } // Dunst ist weich: jedes zweite Bild genügt
   PS.comp.uniforms.tA.value = p.a.texture; PS.comp.uniforms.tV.value = p.v.texture; fs(r, PS.comp, p.hdr); bluehen(r, p);
 }
 function bluehen(r, p) {
