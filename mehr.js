@@ -35,7 +35,7 @@ const nahFeuer = () => FEU.L.findIndex(([x, z]) => Math.hypot(pl.x - x, pl.z - z
 /* ---------- Seltene Momente am Himmel ---------- */
 const HI = { au: 0, ziel: 0, next: 0, war: false, m: { t: 9, a: new V3(), b: new V3() }, nm: 6, bo: 0, bw: false };
 function mehrBild(dt, t) {
-  festBild(dt, t); kuesteBild(dt, t); rauchNach(); galBild(dt, t); strasseBild(dt, t); if (WB.on) FEST.r.userData.on = true;
+  festBild(dt, t); kuesteBild(dt, t); rauchNach(); galBild(dt, t); strasseBild(dt, t); pisteBild(dt, t); if (WB.on) FEST.r.userData.on = true;
   const k = FEU.k = lerp(FEU.k, FEU.i >= 0 ? 1 : 0, 1 - Math.exp(-dt * 1.6)), fl = .82 + .12 * Math.sin(t * 11) + .1 * Math.sin(t * 17.3 + 1) + .06 * Math.sin(t * 29); if (FEU.o) { FEU.o.userData.on = k > .02; FEU.u.uK.value = k * (.9 + .1 * fl); FEU.u.uPx.value = (G.vh || IH()) * G.pr * 1.1; const p = FEU.o.position; U.uFeu.value.set(p.x, p.y + .75, p.z, k > .02 ? k * fl * 2.6 * (1 - .75 * clamp(sunDir.y * 5, 0, 1)) : 0); }
   const nacht = U.uNight.value, klar = clamp((.62 - wx.cl) * 4, 0, 1), S = sky.m.uniforms; if (nacht > .6 && klar > .3) { if (!HI.war) { HI.war = true; HI.next = t + rnd2(12, 40); HI.wird = Math.random() < .6; } if (HI.wird && t > HI.next && !HI.ziel) { HI.ziel = 1; HI.bis = t + rnd2(70, 120); if (playing && !ph.on) toast('Da leuchtet etwas im Norden …'); } } else HI.war = false; if (HI.ziel && (t > HI.bis || nacht < .4)) { HI.ziel = 0; HI.wird = false; }
   HI.au = lerp(HI.au, HI.ziel * nacht * klar, 1 - Math.exp(-dt * .35)); S.uAur.value = HI.au;
