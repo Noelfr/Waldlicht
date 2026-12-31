@@ -119,7 +119,9 @@ function pbr(p, o) {
       q=instanceMatrix*q;
       #endif
       vWP=(modelMatrix*q).xyz;}`);
-    s.fragmentShader = `varying vec3 vWN,vWP;uniform float uSnow,uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
+    Object.assign(s.uniforms, { uSnow_: U.uSnow }); s.fragmentShader = `varying vec3 vWN,vWP;${WGLSL}uniform float uSnow_;
+float gSnw=-1.;float snwF(){if(gSnw<0.)gSnw=max(uSnow_,winM(vWP.xz));return gSnw;}\n#define uSnow snwF()
+uniform float uNight,uWet,uPom,uT;uniform vec4 uFeu,uFlut,uSw;uniform vec3 uSwD;${smp}${TBN}${POMF}${o.fp || ''}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat PR=roughness,PM=metalness,AOm=1.,SSS=0.,SN=uSnow*smoothstep(.2,.62,normalize(vWN).y);vec3 PN=vec3(0.,0.,1.);bool FLIP=true;mat3 PT=mat3(1.);
       ${o.fc || ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),SN*${o.sn ?? '.93'});PR=mix(PR,.62,SN);
