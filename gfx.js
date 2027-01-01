@@ -238,4 +238,4 @@ function worldLight(r, now, L) {
     setVis('far'); const su = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; scene.overrideMaterial = G.fm = G.fm || new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, fog: false }); r.setRenderTarget(G.far); r.clear(); r.render(scene, c); r.setRenderTarget(null); scene.overrideMaterial = null; r.shadowMap.needsUpdate = su; setVis('main');
   }
 }
-function initFar() { G.far = new THREE.WebGLRenderTarget(2048, 2048); G.far.depthTexture = new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType); U.uShF.value = G.far.depthTexture; }
+function initFar() { const S = typeof sparTex === 'function' ? sparTex() : 2048; G.far = new THREE.WebGLRenderTarget(S, S, { format: THREE.RedFormat }); G.far.depthTexture = new THREE.DepthTexture(S, S, THREE.UnsignedIntType); U.uShF.value = G.far.depthTexture; }

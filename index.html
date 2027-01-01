@@ -276,8 +276,8 @@ html.quer #vf #tabs{gap:7px;width:104px;top:calc(36px + var(--st));right:max(12p
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#fffaf0,#d5c9b2);box-shadow:0 2px 4px #000a;transition:transform .18s}
 [aria-checked=true] .sw{background:var(--y)}[aria-checked=true] .sw::after{transform:translateX(26px)}
 .brett.hoch{flex-wrap:wrap;gap:6px 14px;padding-block:9px 13px;background-image:url(holz5.webp),url(schatten5.webp)}.brett.hoch span{flex:1 1 100%}.brett.hoch small{display:inline;margin-left:10px}
-#fws{grid-template-columns:repeat(3,minmax(0,1fr))!important}#jzs{grid-template-columns:repeat(4,minmax(0,1fr)) 1.35fr!important;margin-bottom:10px}#qs,#fws,#jzs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:9px;background:#1c130c;box-shadow:inset 0 2px 5px #000d,0 1px #ffe8c42e}
-#qs button,#fws button,#jzs button{min-height:40px;padding-top:3px;border-radius:7px;font-weight:700;font-size:15px}#qs [aria-pressed=true],#fws [aria-pressed=true],#jzs [aria-pressed=true]{background:var(--y);color:var(--k);text-shadow:none;box-shadow:0 1px 3px #0009}
+#fws,#sps{grid-template-columns:repeat(3,minmax(0,1fr))!important}#jzs{grid-template-columns:repeat(4,minmax(0,1fr)) 1.35fr!important;margin-bottom:10px}#qs,#fws,#sps,#jzs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:9px;background:#1c130c;box-shadow:inset 0 2px 5px #000d,0 1px #ffe8c42e}
+#qs button,#fws button,#sps button,#jzs button{min-height:40px;padding-top:3px;border-radius:7px;font-weight:700;font-size:15px}#qs [aria-pressed=true],#sps [aria-pressed=true],#fws [aria-pressed=true],#jzs [aria-pressed=true]{background:var(--y);color:var(--k);text-shadow:none;box-shadow:0 1px 3px #0009}
 label.brett span{flex:0 0 92px}label.brett output{flex:0 0 52px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
 .low input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#1c130c;box-shadow:inset 0 1px 3px #000d,0 1px #ffe8c42e}.low input[type=range]::-webkit-slider-thumb{margin-top:-10px;box-shadow:0 2px 4px #000a}
 .low #pre button,.low .wide{background:#1c130c99;box-shadow:inset 0 1px #ffe8c422}.low #pre [aria-pressed=true],.low .wide[aria-pressed=true]{background:var(--y)}
@@ -349,6 +349,7 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
   <button class="brett" id="mb" role="switch" aria-checked="false"><span>Bewegungsunschärfe</span><i class="sw"></i></button>
   <button class="brett" id="fpb" role="switch" aria-checked="false"><span>Bildrate anzeigen</span><i class="sw"></i></button>
   <button class="brett" id="tianz" role="switch" aria-checked="true"><span>Tierauge anzeigen<small>Zeigt, ob ein Tier dich bemerkt</small></span><i class="sw"></i></button>
+  <div class="brett hoch"><span>Speicher sparen<small id="spi">Gegen Neustarts</small></span><div id="sps"></div></div>
   <div class="brett hoch"><span>Feuerwerk über der Altstadt<small>Nachts</small></span><div id="fws"></div></div>
   <button class="brett" id="rohd" role="switch" aria-checked="true"><span>Rohdaten mitspeichern<small>Für das Lichtpult am Laptop</small></span><i class="sw"></i></button>
   <h3>Ton</h3>
@@ -414,6 +415,7 @@ html.flach{.low{left:auto;top:0;bottom:0;width:calc(min(436px,calc(60*var(--vw))
 <script src="sfx.js"></script>
 <script src="body.js"></script>
 <script src="game.js"></script>
+<script src="spar.js"></script>
 <script src="labor.js"></script>
 <script src="labor2.js"></script>
 <script src="labor3.js"></script>
