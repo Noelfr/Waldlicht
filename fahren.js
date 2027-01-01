@@ -1,7 +1,7 @@
 // Selbst fahren: Geländewagen und Leihdrifter mit echter Reifenphysik, Cockpit, Radio, Wischern und Kameras
 const FA = { an: false, w: null, L: [], gas: 0, br: 0, hb: 0, st: 0, stz: 0, blick: [0, 0], sicht: 0, dp: 0, t: 0, fov: 60, kopf: new V3(), wz: 0, wan: false, li: 0, kam: new V3(), knopf: { l: 0, r: 0 } };
 const FZ0 = { steuer: 'lenkrad', lenk: 55, hilfe: 60, tk: true, gang: 'auto', antrieb: 'allrad', ps: 100, motor: 70, radio: 65, sender: 1, farbe: 0, fov: 60, kopf: 60, spiegel: true, figur: true, wisch: 'auto', licht: 'auto', andere: false, best: 0, sicht: 0, film: 0, hoch: 0, vho: 34, vab: 74, vzi: 12, vtr: 60, minik: true, pfeil: true };
-const fZ = () => { if (!fZ.o || fZ.o !== state.fz) fZ.o = state.fz = { ...FZ0, ...state.fz }; return fZ.o; }, extern = () => DR.an || FA.an || SKI.an, externFilm = () => FA.an ? fZ().film : SKI.an ? 0 : dE()[DR.art].film;
+const fZ = () => { if (!fZ.o || fZ.o !== state.fz) fZ.o = state.fz = { ...FZ0, ...state.fz }; return fZ.o; }, extern = () => DR.an || FA.an || SKI.an || BK.an, externFilm = () => FA.an ? fZ().film : SKI.an || BK.an ? 0 : dE()[DR.art].film;
 const FP = {
   gel: { m: 1950, ki: 2.1, lf: WG.zv, lr: -WG.zh, tr: WG.tr, h: .72, r: WG.r, mu: [1.02, 1], T: 390, max: 4700, leer: 760, G: [3.9, 2.35, 1.5, 1.05, .8], rev: 3.6, fin: 4.1, st: .6, w: 1.55, cd: .62, rad: .92, hz: [1.0, 0, -1.05], U: [2200, 3300, 4600, 6000], ton: 'b', tr0: .62, br: 9.5 },
   dri: { m: 1240, ki: 1.75, lf: ZV, lr: -ZH, tr: .8, h: .42, r: RY, mu: [1.08, .97], T: 520, max: 7300, leer: 1050, G: [3.1, 2.05, 1.5, 1.16, .92], rev: 3.2, fin: 3.85, st: .98, w: 2.3, cd: .42, rad: .9, hz: [1.05, 0, -1.1], U: [2600, 3900, 5400, 6900], ton: 'a', tr0: 1, br: 11 }
