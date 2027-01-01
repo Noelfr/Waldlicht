@@ -21,7 +21,7 @@ function treePools() {
 const grob = an => { for (const k in types) { const T = types[k]; T.hiL.count = T.hi.count; T.hiL.visible = an && T.hi.count > 0; T.hi.visible = !an && T.hi.count > 0; } };
 // Feste Objekte einsammeln, alles andere steuert sich selbst
 function cullInit() {
-  const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, MEER.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...FCARS.map(c => c.g), ...FA.L.map(m => m.g), ...FEST.vk, ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o)]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
+  const skip = new Set([IMP.o, CU.ground, CU.groundAll, water.o, MEER.o, sky.o, glow, flowers, grass, balloon, birds, flies, body.g, sun, sun.target, hemi, ...sky.parts, ...ANI.map(a => a.g), ...CARS.map(c => c.g), ...FCARS.map(c => c.g), ...FA.L.map(m => m.g), ...FEST.vk, ...DUCKS.map(d => d.o), ...CU.rocks.map(r => r.o), ...DG.B]); for (const k in types) for (const q of ['hi', 'hiL', 'lom', 'shH', 'shL', 'all']) skip.add(types[k][q]);
   const B = new THREE.Box3(); for (const o of scene.children) { if (skip.has(o)) continue; o.updateMatrixWorld(true); B.setFromObject(o); const s = B.getBoundingSphere(new THREE.Sphere()); CU.obj.push({ o, s, kl: o.children.filter(k => k.userData.nah), cast: o.castShadow || o.children.some(c => c.castShadow), v: true }); o.traverse(c => c.frustumCulled = false); }
 }
 function hidden(px, py, pz, C, d) { const n = Math.min(16, Math.ceil(d / 22)); for (let i = 2; i < n; i++) { const f = i / n; if (d * (1 - f) < 32) break; if (hAt(px + (C.x - px) * f, pz + (C.z - pz) * f) > py + (C.top - py) * f + 2) return true; } return false; }
@@ -63,7 +63,7 @@ function turf(o, p, F, R, gras) {
   let sum = 0; Z.forEach((m, zi) => { const g = m.geometry, a = g.attributes.aO, b = g.attributes.aR, A = a.array, B = b.array, cap = A.length / 4; let n = 0; for (let q = gras ? (zi ? 2 : 0) : 0; q < (gras ? (zi ? 4 : 2) : 4); q++) for (const i of RI[q]) { if (n >= cap) break; const k = i * 4, j = i * 5, u = n++ * 4; A[u] = (M[k] + Math.round(p.x / D - M[k])) * D; A[u + 1] = c[j]; A[u + 2] = (M[k + 1] + Math.round(p.z / D - M[k + 1])) * D; A[u + 3] = c[j + 1] * (gras && q > 2 ? 1.12 : 1); B[u] = Math.min(255, c[j + 2] * 637); B[u + 1] = Math.min(255, c[j + 3] * 637); B[u + 2] = Math.min(255, c[j + 4] * 637); B[u + 3] = M[k + 3] * 255; } g.instanceCount = n; m.visible = n > 0; a.updateRange.count = b.updateRange.count = n * 4; a.needsUpdate = b.needsUpdate = true; sum += n; }); W.sum = sum;
 }
 // Sichtbarkeit je Durchgang: main = Sichtfeld, shadow = Schattenwerfer rundherum, far = ganze Welt grob
-function setVis(mode) {
+function setVis(mode) { dgVis(mode);
   const F2 = CU.fr;
   const M = mode === 'main', S = mode === 'shadow', A = mode === 'far', p = cam.position; for (const o of CU.obj) o.o.visible = A && !o.o.userData.nah || (M ? o.v : o.cast && o.s.center.distanceTo(p) < (o.o.userData.nah ? 26 : 62) + o.s.radius);
   CU.ground.visible = M && !CU.innen; CU.groundAll.visible = A; IMP.o.visible = M && IMP.n > 0;

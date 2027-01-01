@@ -24,7 +24,7 @@ function rawH(x, z) {
   const d = Math.hypot(x - LAKE.x, z - LAKE.z) + 16 * fbm(x / 50, z / 50, 2);
   h = lerp(-9, h, sstep(56, 150, d));
   const R = Math.hypot(x, z);
-  return bpHang(x, z, winterH(x, z, kuesteH(x, z, h, sstep(545, 790, R) * 150 * (.75 + .9 * fbm(x / 130, z / 130)))));
+  return dgHang(x, z, bpHang(x, z, winterH(x, z, kuesteH(x, z, h, sstep(545, 790, R) * 150 * (.75 + .9 * fbm(x / 130, z / 130))))));
 }
 function hAt(x, z) {
   const fx = clamp((x + HALF) / CELL, 0, N - .001), fz = clamp((z + HALF) / CELL, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * (N + 1) + i;
@@ -67,10 +67,11 @@ const pathPts = [
 ];
 const PLACES = [
   { n: 'Lichtung', x: 2, z: 6, l: 1 }, { b: 1, n: 'Dorf', x: 63, z: -5.4, mx: 60, mz: 18 }, { l: 1, n: 'Bootssteg', x: -80, z: 61 }, { b: 1, n: 'Windmühle', x: 146, z: 142 }, { r: 1, n: 'Aussichtsturm', x: 262, z: 106 },
-  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Bikepark', x: -211, z: 339, mx: -235, mz: 352 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 76.4, z: -10 }, { r: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671 }, { l: 1, n: 'Kauzpark', x: 241.7, z: -697.9 }
+  { n: 'Steinkreis', x: 60, z: -240 }, { n: 'Bikepark', x: -211, z: 339, mx: -235, mz: 352 }, { n: 'Waldhütte', x: -462, z: -112 }, { n: 'Südhügel', x: -30, z: 424 }, { n: 'Dschungel', x: 214, z: 444.5, mx: 246, mz: 462 }, { n: 'Driftfestival', x: -252, z: -307, fest: 1 }, { n: 'Küste', x: 578, z: 5 }, { r: 1, n: 'Galerie', x: 76.4, z: -10 }, { r: 1, n: 'Winterberg', x: 70, z: -486 }, { r: 1, n: 'Eulenhütte', x: 281, z: -671 }, { l: 1, n: 'Kauzpark', x: 241.7, z: -697.9 }
 ];
 const clearings = [[0, 0, 46], [95, -20, 62], [20, 60, 48], [150, 118, 46], [262, 96, 20], [62, -262, 22], [-452, -140, 20], [-30, 430, 34], [-100, 50, 30], [70, 130, 36]];
 function forest(x, z) {
+  if (dgD(x, z) < DG.r) return Math.hypot(x - DG.wx, z - DG.wz) < 15 ? .6 : 1;
   let f = sstep(-.12, .16, fbm(x / 150 + 40, z / 150 + 3, 3) + .24);
   for (const [a, b, r] of clearings) f *= sstep(r * .75, r * 1.25, Math.hypot(x - a, z - b));
   return f * (1 - sstep(610, 700, Math.hypot(x, z)));
@@ -204,7 +205,7 @@ function plantTrees() {
   for (let z = -690; z < 690; z += S) for (let x = -690; x < 690; x += S) {
     const px = x + rr(-2.6, 2.6), pz = z + rr(-2.6, 2.6), R = Math.hypot(px, pz); if (R > 690) continue;
     const f = forest(px, pz), h = hAt(px, pz), q = rnd();
-    if (h < 1.2 || h > 120) continue;
+    if (h < 1.2 || h > 120 || imDschungel(px, pz)) continue;
     const far = R > 590; if (q > .985 && !far && roadD(px, pz) > 9 && pathD(px, pz) > 3) tree('busch', px, pz, rr(.6, 1.4)); if (q > f * (far ? .34 : .66) + .006) continue;
     if (roadD(px, pz) < 8.5 || pathD(px, pz) < 2.6 || px > 430 && hugelBusch(px, pz) || !pisteFrei(px, pz)) continue;
     const s = fbm(px / 90 + 80, pz / 90, 2) + h / 160, t = far || s > .06 ? (rnd() < .9 ? 'fichte' : 'birke') : s > -.12 ? (rnd() < .55 ? 'buche' : 'fichte') : (rnd() < .6 ? 'buche' : 'birke');
@@ -505,8 +506,8 @@ function skyUpdate(t, pos, dt) {
 const STEPS = [
   () => { makeTextures(rn); initFar(); initPasses(); }, () => { U.uN.value = noiseTex(); for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) HG[j * (N + 1) + i] = rawH(i * CELL - HALF, j * CELL - HALF); },
   () => { road([[60, -45], [180, -122], [330, -90], [405, 60], [335, 222], [170, 295], [-20, 315], [-200, 312], [-350, 225], [-385, 60], [-320, -92], [-190, -132], [-60, -92]], true); road([[330, -90], [420, -230], [390, -370], [222, -468], [152, -452], [92, -435], [40, -428], [0, -432], [-120, -300], [-190, -132]], false);
-    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } trampel(); bpBau0(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); strGlatt(); },
-  () => { roadMesh(); }, () => { buildings(); }, () => { bpBauten(); }, () => { buildTreeTypes(); }, () => { plantTrees(); },
+    for (const p of pathPts) { const c = mk(p), P = c.getSpacedPoints(Math.round(c.getLength() / 1.5)); paths.push(P); for (const q of P) { q.x += fbm(q.x / 14, q.z / 14, 2) * 2.4; const k = Math.floor(q.x / 10) * 1000 + Math.floor(q.z / 10); pathH.has(k) || pathH.set(k, []); pathH.get(k).push(q); } } dgWege(); trampel(); bpBau0(); festPlatz(); kuesteWeg(); winterWeg(); galWeg(); strGlatt(); },
+  () => { roadMesh(); }, () => { buildings(); }, () => { bpBauten(); }, () => { buildTreeTypes(); }, () => { plantTrees(); }, () => { dgPflanzen(); }, () => { dgBauten(); },
   () => { U.uSplat.value = splat(); const d = new Uint16Array(HG.length); HG.forEach((h, i) => d[i] = THREE.DataUtils.toHalfFloat(h)); const t = U.uH.value = new THREE.DataTexture(d, N + 1, N + 1, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; },
   () => { terrain(); }, () => { plants(36000); lake(); skyInit(); feuerBau(); }, () => { festBau(); }, () => { kuesteBau(); }, () => { wagenBau(); }, () => { winterBau(); }, () => { skiBau(); }, () => { galBau(); }, () => { stadtBau(); }, () => { strasseBau(); }, () => { pisteBau(); }, () => { tiefBau(); }
 ];
