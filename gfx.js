@@ -91,7 +91,7 @@ function leafAtlas() {
   clip(0, () => crown(64, 96, 30)); clip(1, () => crown(95, 58, 23));
   clip(2, () => { for (let t = 0; t < 30; t++) { const f = t / 29, y = 500 - f * 470, w = 215 * Math.pow(1 - f, .6) * Math.min(1, .45 + f * 2.2) + 16; for (const k of [-1, 1]) { const X = 256 + k * w, Y = y - w * .62; for (let i = 0; i < 26; i++) { const q = i / 25, x = lerp(256, X, q), z = lerp(y, Y, q), l = 26 * (1 - q * .45); ln(x, z, x + k * l * .35, z - l, 3.4, 110 + rnd() * 130 | 0); ln(x, z, x + k * l * .95, z + l * .18, 3.4, 90 + rnd() * 120 | 0); } ln(256, y, X, Y, 3, 95); } } ln(256, 511, 256, 26, 8, 80); });
   clip(3, () => { for (let i = 0; i < 34; i++) { const f = i / 33, y = 500 - f * 480, w = 205 * Math.sin(Math.PI * Math.pow(f * .93 + .07, .62)) + 8; for (const k of [-1, 1]) lf(256, y, w, 11 + 5 * (1 - f), k > 0 ? -.35 : Math.PI + .35, rr(.6, .95)); } ln(256, 511, 256, 22, 5, 120); });
-  const tex = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 4; return t; }; TX.leafA = { value: tex(ca) }; TX.leafN = { value: tex(cn) };
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 4; leinwandFrei(t); return t; }; TX.leafA = { value: tex(ca) }; TX.leafN = { value: tex(cn) };
 }
 
 /* ---------- PBR-Material mit Bausteinen ---------- */

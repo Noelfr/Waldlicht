@@ -31,7 +31,7 @@ function bodyInit() {
       f([[-.099, -.074, .036, .015, .014], [-.093, -.046, .042, .0145, .0135], [-.082, -.024, .039, .0125, .012], [-.071, -.007, .0345, .0115, .0105], [-.0625, .006, .031, .0098, .009], [-.059, .012, .0295, .003, .003]]),
       ...[0, 1, 2, 3].map(i => { const x = -.079 + i * .0185, q = i === 0 ? .0088 : .0098; return f([[x, -.054, -.006, q, q], [x + .004, -.0545, -.034, q, q], [x + .01, -.05, -.058, q * .96, q * .96], [x + .014, -.039 + i * .001, -.072, q * .9, q * .9], [x + .016, -.026, -.076, q * .84, q * .84], [x + .016, -.02, -.076, .003, .003]]); }), nail(-.0635, .0062, .0403, [.2, .25, -.6])];
     body.ha = mesh(merge([...R, ...L]), M); K.add(body.ha); fernBau(R, rb); }
-  LF = 1;
+  LF = LFB;
 }
 const _dn = new V3(0, -1, 0), _t1 = new V3(), _t2 = new V3(), _t3 = new V3(), _t4 = new V3(), _mm = new THREE.Matrix4();
 function aim(o, a, b, fx) { o.position.copy(a); _t4.copy(a).sub(b).normalize(); _t3.copy(fx).addScaledVector(_t4, -fx.dot(_t4)).normalize(); const x = _t2.crossVectors(_t4, _t3).normalize(); _mm.makeBasis(x, _t4, _t3); o.quaternion.setFromRotationMatrix(_mm); }

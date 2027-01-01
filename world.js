@@ -92,33 +92,35 @@ const KIND = {}; const kd = (k, ...c) => c.forEach(h => KIND[h] = k);
 kd(1, 0xe9e2cf, 0xd9c7a1, 0xefeadf, 0xc9d1c4, 0xe3c9b4, 0xf0ebdd, 0xf0eadb); kd(2, 0x5b422d, 0x6b4f35, 0x7d5e40, 0x8f6d4b, 0x8c6b46, 0x4a3120, 0x4b3322, 0x8a7459, 0x7d694f, 0x94805f, 0x55432f, 0x7b684e, 0x8d7a5e, 0x7a5a3d, 0x7d552c, 0x4e3a2a, 0x7b2f22, 0x3d5a45, 0xa38660, 0x7c3b2b, 0x3a2a1e);
 kd(3, 0x8b3f2c, 0x6e3527, 0x4b4744, 0x94492f, 0x7d3a29, 0x5b3a28, 0x3f4a35, 0x3f5a55); kd(4, 0x77746b, 0x8a867b, 0x7b776c, 0x9a968b, 0x8a4a38, 0x85857a, 0x8b8a80); kd(5, 0xc9a653, 0xb08e42); kd(7, 0x3b3f3a, 0x2c332f, 0xb9b6aa, 0xd8b23c);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _c = new THREE.Color();
-let LF = 1; // Detailgrad beim Modellbau: 1 = nah, kleiner = Fernmodell
+const LFB = [1, .8, .62][SPAR0.st]; let LF = LFB; // Detailgrad beim Modellbau: 1 = nah, kleiner = Fernmodell
 const sphL = new THREE.SphereGeometry(1, 9, 6);
 // Braune Teile sind immer Holz, auch wenn jemand Stein dranschreibt
 const holzig = c => { const r = c >> 16, g = c >> 8 & 255, b = c & 255; return r > g && g > b && (r - b) / (r || 1) > .3 && (g - b) / (r - b || 1) < .78 && r < 215; };
 const part = (g, col, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], k) => ({ g: LF < .5 && g === sph ? sphL : g, col, k: k === 4 && holzig(col) ? 2 : k ?? KIND[col] ?? 0, m: new THREE.Matrix4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s)) });
 // Gleiche Eckpunkte nur einmal berechnen lassen
 function weld(g) {
-  const A = Object.values(g.attributes), n = A[0].count, S = A.map(a => a.itemSize), st = S.reduce((a, b) => a + b, 0), D = new Float32Array(n * st), I = new Uint32Array(n); let o = 0; A.forEach((a, k) => { for (let i = 0; i < n; i++) for (let c = 0; c < S[k]; c++) D[i * st + o + c] = a.array[i * S[k] + c]; o += S[k]; });
-  let cap = 1; while (cap < n * 2) cap *= 2; const T = new Int32Array(cap).fill(-1), U = []; for (let i = 0; i < n; i++) { let h = 17; for (let c = 0; c < st; c++) h = Math.imul(h ^ Math.round(D[i * st + c] * 2048), 16777619); h = (h ^ h >>> 15) & cap - 1; for (; ;) { const j = T[h]; if (j < 0) { T[h] = U.length; I[i] = U.length; U.push(i); break; } let eq = true; const b = U[j] * st, a = i * st; for (let c = 0; c < st; c++) if (Math.abs(D[a + c] - D[b + c]) > 4e-4) { eq = false; break; } if (eq) { I[i] = j; break; } h = h + 1 & cap - 1; } }
-  const R = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); Object.keys(g.attributes).forEach((k, q) => { const z = S[q], b = new Float32Array(U.length * z); U.forEach((i, j) => { for (let c = 0; c < z; c++) b[j * z + c] = A[q].array[i * z + c]; }); R.setAttribute(k, new THREE.BufferAttribute(b, z)); }); R.setIndex(new THREE.BufferAttribute(U.length < 65536 ? new Uint16Array(I) : I, 1)); return R;
+  const A = Object.values(g.attributes), n = A[0].count, S = A.map(a => a.itemSize), st = S.reduce((a, b) => a + b, 0), D = pool2('D', n * st, Float32Array), I = pool2('I', n, Uint32Array), U = pool2('U', n, Uint32Array); let o = 0, m = 0; A.forEach((a, k) => { const r = a.array, z = S[k]; for (let i = 0; i < n; i++) for (let c = 0; c < z; c++) D[i * st + o + c] = r[i * z + c]; o += z; });
+  let cap = 1; while (cap < n * 2) cap *= 2; const T = pool2('T', cap, Int32Array); T.fill(-1, 0, cap); for (let i = 0; i < n; i++) { let h = 17; for (let c = 0; c < st; c++) h = Math.imul(h ^ Math.round(D[i * st + c] * 2048), 16777619); h = (h ^ h >>> 15) & cap - 1; for (; ;) { const j = T[h]; if (j < 0) { T[h] = m; I[i] = m; U[m++] = i; break; } let eq = true; const b = U[j] * st, a = i * st; for (let c = 0; c < st; c++) if (Math.abs(D[a + c] - D[b + c]) > 4e-4) { eq = false; break; } if (eq) { I[i] = j; break; } h = h + 1 & cap - 1; } }
+  const R = g.isInstancedBufferGeometry ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); Object.keys(g.attributes).forEach((k, q) => { const z = S[q], b = new Float32Array(m * z), r = A[q].array; for (let j = 0; j < m; j++) for (let c = 0; c < z; c++) b[j * z + c] = r[U[j] * z + c]; R.setAttribute(k, new THREE.BufferAttribute(b, z)); }); R.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I.subarray(0, n)) : I.slice(0, n), 1)); return R;
 }
+const _mn = new THREE.Matrix3();
 function merge(parts) {
-  let n = 0; const e = new V3(), t = new V3(), b = new V3(), N0 = new V3(), p0 = new V3(), Y = new V3(0, 1, 0), X = new V3(1, 0, 0);
-  const L = parts.map(p => { const g = p.g.index ? p.g.toNonIndexed() : p.g.clone(); g.userData.ty = p.g.type; g.userData.own = p.g.userData.own; g.userData.par = p.g.parameters; g.applyMatrix4(p.m); n += g.attributes.position.count; return g; });
-  const P = new Float32Array(n * 3), Q = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n * 2), K = new Float32Array(n); let o = 0;
-  L.forEach((g, i) => {
-    const k = g.attributes.position.count, gc = g.attributes.color, pa = g.attributes.position.array, na = g.attributes.normal.array, uv = g.attributes.uv; P.set(pa, o * 3); Q.set(na, o * 3); K.fill(parts[i].k, o, o + k); if (g.attributes.kk) K.set(g.attributes.kk.array, o); _c.set(parts[i].col);
-    const sx = e.setFromMatrixColumn(parts[i].m, 0).length(), sy = e.setFromMatrixColumn(parts[i].m, 1).length(), ty = g.userData.ty, par = g.userData.par || {}, own = g.userData.own, cy = /Cyl|Cone/.test(ty), sp = /Sphere/.test(ty), fu = cy ? 6.28 * Math.max(par.radiusTop || 0, par.radiusBottom || par.radius || 0) * sx : 6.28 * sx, fv = cy ? par.height * sy : 3.14 * sy;
+  let n = 0; const e = new V3(), t = new V3(), b = new V3(), N0 = new V3(), p0 = new V3(), Y = new V3(0, 1, 0), X = new V3(1, 0, 0); for (const p of parts) n += p.g.index ? p.g.index.count : p.g.attributes.position.count;
+  const P = pool2('P', n * 3, Float32Array), Q = pool2('Q', n * 3, Float32Array), C = pool2('C', n * 3, Float32Array), T = pool2('V', n * 2, Float32Array), K = pool2('K', n, Float32Array); let o = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const pt = parts[i], g = pt.g, ix = g.index?.array, GA = g.attributes, k = ix ? g.index.count : GA.position.count, ap = GA.position.array, an = GA.normal.array, gc = GA.color, cz = gc ? gc.itemSize : 0, uv = GA.uv, kk = GA.kk?.array, M = pt.m.elements, E = _mn.getNormalMatrix(pt.m).elements; K.fill(pt.k, o, o + k); _c.set(pt.col); const cr = _c.r, cg = _c.g, cb = _c.b;
+    const sx = e.setFromMatrixColumn(pt.m, 0).length(), sy = e.setFromMatrixColumn(pt.m, 1).length(), ty = g.type, par = g.parameters || {}, own = g.userData.own, cy = /Cyl|Cone/.test(ty), sp = /Sphere/.test(ty), fu = cy ? 6.28 * Math.max(par.radiusTop || 0, par.radiusBottom || par.radius || 0) * sx : 6.28 * sx, fv = cy ? par.height * sy : 3.14 * sy, rund = (cy || sp) && uv && (ix || Math.abs(g.userData.flat || 0) < 1), ho = pt.k === 2;
     for (let j = 0; j < k; j++) {
-      const q = o + j; for (let c = 0; c < 3; c++) C[q * 3 + c] = _c.toArray()[c] * (gc ? gc.array[j * gc.itemSize + (gc.itemSize > 2 ? c : 0)] : 1);
-      if (own && uv) { T[q * 2] = uv.getX(j); T[q * 2 + 1] = uv.getY(j); } else if ((cy || sp) && uv && Math.abs(g.userData.flat || 0) < 1) { T[q * 2] = uv.getX(j) * fu; T[q * 2 + 1] = uv.getY(j) * fv; }
-      else { if (j % 3 === 0) { N0.fromArray(na, j * 3); if (parts[i].k === 2) { const sz = e.setFromMatrixColumn(parts[i].m, 2).length(); e.setFromMatrixColumn(parts[i].m, sx > sy && sx > sz ? 0 : sy > sz ? 1 : 2).normalize(); } t.crossVectors(Math.abs(N0.y) > .95 ? X : Y, N0).normalize(); if (Math.abs(N0.y) > .95) t.set(1, 0, 0); b.crossVectors(N0, t); if (parts[i].k === 2 && Math.abs(e.dot(N0)) < .5) { b.copy(e); t.crossVectors(b, N0).normalize(); } } p0.fromArray(pa, j * 3); T[q * 2] = p0.dot(t) + (parts[i].k === 2 ? i * .377 : 0); T[q * 2 + 1] = p0.dot(b); }
+      const q = o + j, v = ix ? ix[j] : j, v3 = v * 3, q3 = q * 3, x = ap[v3], y = ap[v3 + 1], z = ap[v3 + 2], nx = an[v3], ny = an[v3 + 1], nz = an[v3 + 2], ax = E[0] * nx + E[3] * ny + E[6] * nz, ay = E[1] * nx + E[4] * ny + E[7] * nz, az = E[2] * nx + E[5] * ny + E[8] * nz, l = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+      P[q3] = M[0] * x + M[4] * y + M[8] * z + M[12]; P[q3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; P[q3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; Q[q3] = ax * l; Q[q3 + 1] = ay * l; Q[q3 + 2] = az * l; if (kk) K[q] = kk[v];
+      if (gc) { const w = v * cz, f = gc.array; C[q3] = cr * f[w]; C[q3 + 1] = cg * f[w + (cz > 2 ? 1 : 0)]; C[q3 + 2] = cb * f[w + (cz > 2 ? 2 : 0)]; } else { C[q3] = cr; C[q3 + 1] = cg; C[q3 + 2] = cb; }
+      if (own && uv) { T[q * 2] = uv.array[v * 2]; T[q * 2 + 1] = uv.array[v * 2 + 1]; } else if (rund) { T[q * 2] = uv.array[v * 2] * fu; T[q * 2 + 1] = uv.array[v * 2 + 1] * fv; }
+      else { if (j % 3 === 0) { N0.fromArray(Q, q3); if (ho) { const sz = e.setFromMatrixColumn(pt.m, 2).length(); e.setFromMatrixColumn(pt.m, sx > sy && sx > sz ? 0 : sy > sz ? 1 : 2).normalize(); } t.crossVectors(Math.abs(N0.y) > .95 ? X : Y, N0).normalize(); if (Math.abs(N0.y) > .95) t.set(1, 0, 0); b.crossVectors(N0, t); if (ho && Math.abs(e.dot(N0)) < .5) { b.copy(e); t.crossVectors(b, N0).normalize(); } } p0.fromArray(P, q3); T[q * 2] = p0.dot(t) + (ho ? i * .377 : 0); T[q * 2 + 1] = p0.dot(b); }
     } o += k;
-  });
-  const R = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', P, 3], ['normal', Q, 3], ['color', C, 3], ['aT', T, 2], ['aK', K, 1]]) R.setAttribute(k, new THREE.BufferAttribute(a, z)); return weld(R);
+  }
+  const R = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', P, 3], ['normal', Q, 3], ['color', C, 3], ['aT', T, 2], ['aK', K, 1]]) R.setAttribute(k, new THREE.BufferAttribute(a.subarray(0, n * z), z)); return weld(R);
 }
-const box = new THREE.BoxGeometry(1, 1, 1), sph = new THREE.SphereGeometry(1, 26, 18), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, Math.max(n, 14));
+const box = new THREE.BoxGeometry(1, 1, 1), sph = new THREE.SphereGeometry(1, 26, 18), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, Math.max(n, SPAR0.st > 1 ? 10 : 14));
 const mesh = (g, m = matStd, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; return o; };
 // Glatter Körper entlang einer Linie: Ringe [x, y, z, Radius quer, Radius hoch]
 function loft(R, seg = 20, rings = 28, col, ref = [0, 1, 0]) {
@@ -243,7 +245,7 @@ function splat() {
   g.globalCompositeOperation = 'lighter';
   for (const t of TREES) { const r = (t.k === 'farn' ? .8 : t.k === 'busch' ? 1.6 : 4.6) * k, x = X(t.x), y = X(t.z), G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, '#0000b0'); G.addColorStop(1, '#000000'); g.fillStyle = G; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   { const q = document.createElement('canvas'); q.width = q.height = 1024; const h = q.getContext('2d', { willReadFrequently: true }); h.drawImage(c, 0, 0, 1024, 1024); SPL = h.getImageData(0, 0, 1024, 1024).data; q.width = 1; }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; return t;
+  const t = new THREE.CanvasTexture(c); t.flipY = false; leinwandFrei(t); return t;
 }
 const GCOL = `uniform sampler2D uSplat,uN;vec4 gW;float gR;
 vec3 gcol(vec2 p,float h,float slope,vec4 sp){
